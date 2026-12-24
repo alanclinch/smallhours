@@ -25,7 +25,7 @@ export const NOTES = [
   ['answer', 'You answered', 'They asked, and you knocked. Nothing is going to be quite the same.', 'Tam has worked out that you can write in snow.'],
   ['name', 'They know your name', 'They\'ve been practising it.', 'They would like to know what to call you.'],
   ['sorry', 'You said sorry', 'There is a bun on the step for you.', 'Nobody has ever apologised for the Upsets.'],
-  ['mail', 'A letter from Nesta', 'She used your stamp.', 'If she only had a real stamp, she could write to somebody real.'],
+  ['mail', 'A letter from Nesta', 'She throws them straight up, and they don\'t come down.', 'The postmistress reads everybody\'s letters, and has never had one.'],
   ['bang', 'Len\'s box', 'Nobody knew what was in it. It turned out to be the sky, but in colours.', 'Len has a box that he has never opened. Somebody would have to ask for it by name.'],
   ['parcel', 'Something with your name on', 'They had a meeting about it. Nobody was against.', 'Come back on the day itself, or a bit after.'],
   ['xmas', 'Happy Christmas', 'They wrote it out in full and everybody helped to tread it.', 'It is a certain time of year, out there as well as in here.'],

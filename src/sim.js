@@ -11,6 +11,7 @@ import { serial } from './serial.js';
 import { visits, dress } from './visits.js';
 import { riddle } from './case.js';
 import { favours } from './favours.js';
+import { letters } from './letters.js';
 
 export const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 export const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -143,7 +144,7 @@ export class Sim {
     for (const p of this.all) this.body(p);
     if (c % 2 === 0) this.meetings2();
     if (this.slideAt && this.abs > this.slideAt) { this.slideAt = 0; this.roofSlide(); }
-    this.favTick(); if (c % 5 === 0) { this.arcTick(); this.taleTick(); this.goalTick(); this.visitTick(); this.riddleTick(); }
+    this.favTick(); if (c % 5 === 0) { this.arcTick(); this.taleTick(); this.goalTick(); this.visitTick(); this.riddleTick(); this.penTick(); }
   }
   onHour(h) {
     const n = h === 0 ? 13 : h > 12 ? h - 12 : h; this.emit('bell', { n, h });
@@ -313,4 +314,4 @@ export class Sim {
   }
 }
 Object.assign(Sim.prototype, minds, talk, arcs, press, parcels);
-for (const m of [serial, visits, riddle, favours]) Object.defineProperties(Sim.prototype, Object.getOwnPropertyDescriptors(m));
+for (const m of [serial, visits, riddle, favours, letters]) Object.defineProperties(Sim.prototype, Object.getOwnPropertyDescriptors(m));
