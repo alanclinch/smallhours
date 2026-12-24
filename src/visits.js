@@ -13,7 +13,7 @@ const EDGE = SPOTS.edge, STAY = 760, LONG = 2200, HOME = 4 * 86400e3; // village
 const COATS = { '#b5533c': '#5f7fa8', '#3f4a63': '#7a5a3a' };
 // ---- the link ------------------------------------------------------------------------
 const TELL = ['row', 'snowball', 'gift', 'dugout', 'madeup', 'goose', 'fell', 'rudesnowman', 'snowman', 'rescued', 'drowned', 'sweet', 'helped', 'hat'];
-export const VISITING = false; // the doors aren't open yet
+export const VISITING = true;
 export const clean = (t, n) => String(t ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 const num = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v) || 0)), who = i => TWELVE.includes(i) ? i : null;
 export const pack = o => { const u = new TextEncoder().encode(JSON.stringify(o)); let s = ''; for (const c of u) s += String.fromCharCode(c); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -37,7 +37,7 @@ export const visits = {
   get trips() { return this.flags.trips || (this.flags.trips = []); },
   get trip() { return this.trips.find(t => t.st === 'off' || t.st === 'gone') || null; }, // somebody of ours who is out
   get guest() { return this.flags.guest || null; },
-  mayGo(id) { const p = this.people[id]; return TWELVE.includes(id) && !p.hidden && !this.trip; },
+  mayGo(id) { const p = this.people[id]; return TWELVE.includes(id) && !p.hidden && !this.trip && !(this.fav && this.fav.st === 'on' && (this.favDef.who === id || (this.fav.id === 'hide' && p.c.kid) || [this.fav.v.a, this.fav.v.bi].includes(id))); }, // not in the middle of something
 
   // ---- ours, going ----------------------------------------------------------------------
   sendOff(id, from, note) {

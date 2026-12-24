@@ -97,6 +97,7 @@ export const favours = {
     if (this.laterQ && this.laterQ.length) { const q = this.laterQ.filter(l => l[0] <= this.abs); this.laterQ = this.laterQ.filter(l => l[0] > this.abs); for (const [, i, t] of q) if (!this.people[i].tum) this.say(this.people[i], t, 5); }
     if (this.hush) return; const F = this.flags.fav || (this.flags.fav = { done: [], next: this.riddle ? this.riddle.t + 70 : this.abs + 25 });
     if (F.id && F.st === 'on') { const f = BY[F.id]; if (f.skip && f.skip(this) && !f.keep) return this.favDone(); if (f.keep && !this.fast) f.keep(this, F.v); return; } // nothing much happens to it while you're away
+    if (F.id && this.people[BY[F.id].who].gone) { F.id = null; F.next = this.abs + 30; this.emit('favour', { st: 'off' }); }
     if (F.id || this.abs < F.next || this.meeting) return; const f = FAVOURS.find(f => !F.done.includes(f.id) && !(F.skip || []).includes(f.id)); if (!f) return;
     if (f.skip && f.skip(this)) { (F.skip || (F.skip = [])).push(f.id); return; } const p = this.people[f.who]; if (p.asleep || p.gone || p.hidden || this.hour < 7.5 || this.hour > 21) return; F.id = f.id; F.st = 'offer'; F.v = {}; F.heard = []; F.hint = 0; this.emit('favour', { st: 'offer' });
   },

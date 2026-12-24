@@ -39,7 +39,7 @@ export class Intro {
   * gather(p, to) { yield* this.s.leave(p); yield { go: to, run: 1, anim: 'run' }; p.a = Math.atan2(GREEN.x + .9 - p.x, GREEN.z + .2 - p.z); while (true) yield { wait: 5, anim: 'lookup' }; }
   done() { // over to you
     const s = this.s; this.on = false; s.hush = 0; this.asking = 0; $('#prompt').hidden = true; document.body.classList.remove('intro'); s.flags.intro = 1; for (const p of s.all) if (p.act && p.act.name === 'intro' && p.id !== 'tam' && p.id !== 'wilf') s.redo(p); setTimeout(() => { for (const i of ['tam', 'wilf']) { const p = s.people[i]; if (p.act && p.act.name === 'intro') s.redo(p); } }, 9000);
-    s.riddleStart(); s.flags.taleNext = Math.max(s.flags.taleNext ?? 60, s.abs + 260); this.look(this.app.tall ? 14 : 15, { pitch: .5 }); this.app.save(); this.bar();
+    s.riddleStart(); s.flags.taleNext = Math.max(s.flags.taleNext ?? 60, s.abs + 260); this.look(this.app.tall ? 14 : 15, { pitch: .5 }); this.app.save(); this.bar(); setTimeout(() => this.app.post1(), 5000);
   }
   next() { const r = this.g.next(); if (r.done) this.g = null; else this.wait = r.value; }
   // ---- afterwards ----
