@@ -1,0 +1,1 @@
+export default async ({ page, shot, run }) => { await run(1); await shot('title'); await page.evaluate(() => app.begin()); await run(5); await page.waitForTimeout(1400); await shot('wide'); await page.evaluate(() => { Object.assign(app.want, { dist: 14, tx: -1, tz: 2, ty: .4, pitch: .5 }); }); await run(4); await shot('near'); };

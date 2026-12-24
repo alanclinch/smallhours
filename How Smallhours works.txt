@@ -1,0 +1,87 @@
+SMALLHOURS
+A snow globe with people in it. Christmas 2026.
+
+
+TO PLAY
+Double-click Smallhours.html. It works without the internet, and there's nothing
+to install. Any recent Edge, Chrome or Firefox will do. There's also a copy on
+the web, for phones.
+
+
+THINGS YOU CAN DO
+  Look           Drag to turn it, scroll to go in, right-drag to slide about.
+                 Click a person to hear what they are thinking. Click the
+                 thought for another one. Click a house to take its roof off.
+  Shake          Hold the button (or S) for longer to shake harder. You can also
+                 grab the wooden stand and shake it by hand.
+  Tap            Knocks on the glass (or T). One knock means yes, two mean no,
+                 if anybody happens to be asking.
+  Pockets        Things to drop in. They won't know what any of them are, and
+                 they'll argue about it.
+  Write          Sixty letters on a slip of paper. They do try to understand it.
+                 Names help. So does saying what you want.
+  The clock      Drag the hands. P pauses, and 1, 2 and 3 set the speed (so do
+                 the little arrows beside it, if the window's wide enough).
+  Gazette (G)    The village paper, every morning at six.
+  Notebook (N)   What you have noticed, and hints about what you haven't.
+  Postcard       A picture of what you're looking at, to save.
+
+ON A PHONE
+Drag to turn it, pinch to go in, slide two fingers to move about, and tap on
+people and houses. You can shake the phone itself. An iPhone asks permission for
+that the first time you press Shake.
+
+
+STORIES
+There's always something going on that takes them a few days: a fish, a theft, a
+lamp that nobody lit. At some point they'll ask you what to do. Tam writes the
+question in the snow, in daylight, when it isn't snowing. Knock once or twice to
+answer, or write it on a slip of paper. Each story has three endings, and one of
+them is what happens if you don't answer. They won't settle it without you while
+you're away. The story so far is at the top of the notebook.
+
+There's something in the village that doesn't add up. You can solve it.
+Nothing needs you to hurry, and nothing is ever lost for good, except hats.
+
+
+YOUR VILLAGE
+It saves itself in the browser you open it with, every twenty seconds and when
+you close it. It carries on while you are away, for up to two of their days.
+  - Everybody who opens the web copy gets a village of their own, kept on their
+    own phone. Nothing is sent anywhere.
+  - An iPhone may clear the village if the page isn't opened for a week. Adding it
+    to the Home Screen first (Share, then Add to Home Screen) avoids that. The
+    Home Screen copy is a separate village from the one in the browser.
+  - A different browser, or a renamed or moved file, may start a new village.
+  - Clearing that browser's site data deletes the village.
+  - Replacing Smallhours.html with a newer version keeps it.
+"Start a new village" is at the bottom of the notebook, and asks twice.
+
+
+IF IT RUNS SLOWLY
+It lowers its own picture quality after a few seconds, so a slow computer gets
+a softer picture. A smaller window helps more than anything else. Zooming in
+also helps, because there's less to draw.
+
+
+HOW IT WORKS
+Nothing in it is scripted to happen at a set time, apart from the bell, the
+paper and a few people's habits. Everybody has needs (sleep, food, warmth,
+company), a temper, and an opinion of everybody else, with reasons. When
+something happens, only the people near enough to see it know about it. They tell
+others, some of them tell it wrong, and the Gazette prints what Nesta has heard.
+Rows, romances, bylaws and elections all come out of that.
+
+"Smallhours source.zip" has the code. The village (src/sim.js, minds.js, talk.js,
+arcs.js, and the long stories in tales.js) knows nothing about the drawing, so weeks of it can be run and read as
+text. To rebuild after a change, with Node installed:
+    npm install
+    node build.mjs
+
+
+WHERE IT COULD GO NEXT
+  - More long stories. Each one is a page of plain text in src/tales.js.
+  - Seasons: a real thaw, a spring, and what is under the snow.
+  - A second globe on the same table, and something that passes between the two.
+  - Longer lives: Wilf and Tam growing up, a wedding, somebody new arriving.
+  - Letters that go both ways, so that Nesta can keep up a correspondence.

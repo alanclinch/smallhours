@@ -1,0 +1,2 @@
+export default async ({ page, shot, run }) => { const ev = f => page.evaluate(f);
+ await ev(() => { app.begin(); }); await run(3); await page.waitForTimeout(1300); await shot('wide'); await page.click('#b-pockets'); await run(.2); await shot('pock'); await page.keyboard.press('Escape'); await ev(() => app.select('person', 'gordon')); await run(3); await shot('card'); await page.click('#b-gazette'); await shot('gaz'); };

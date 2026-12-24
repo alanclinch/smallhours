@@ -1,0 +1,5 @@
+export default async ({ page, shot, run }) => { const ev = f => page.evaluate(f); await ev(() => { app.begin(); }); await run(2); await page.waitForTimeout(1300);
+ await page.click('#b-card'); await page.waitForTimeout(300); await shot('postcard'); await page.keyboard.press('Escape');
+ await ev(() => { sim.drop('googly', 0, 2); for (let i = 0; i < 9000; i++) { sim.step(.5); sim.physics(.1); } sim.setWeather('still', 900); sim.off += (11 * 60 - sim.clock); const o = sim.christmas(new Date(2026, 11, 25, 9)); app.flyTo(o); }); await run(5); await shot('tree');
+ await ev(() => { const o = sim.objects.find(o => o.type === 'parcel'); app.select('thing', o.id); }); await run(3); await shot('card'); await page.click('.cardgo'); await page.waitForTimeout(400); await shot('letter'); await ev(() => document.querySelector('#modal-body').scrollTop = 900); await shot('letter2');
+ await page.keyboard.press('Escape'); await ev(() => app.select('house', 'clocks')); await run(4); await page.click('.cardgo'); await page.waitForTimeout(1500); await shot('attic'); };
