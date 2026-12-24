@@ -46,7 +46,7 @@ export const TWO = {
       else { await say('tam', 'Who do we know that starts with an I?'); await say('bet', '...I did know somebody who started with an I.', 'small'); await say('wilf', 'Don\'t tell her! Nobody TELL her! She\'s nearly got it.'); await say('bet', 'No. It\'s gone.', 'cry'); await say('halasz', 'Then we\'ll look for something with the rest of the name on. I know who keeps the letters that nobody could deliver.'); }
       await say('tam', 'To the POST OFFICE!', 'cheer'); off(); h.whole(.6); await wait(3.5); mark(7);
     }
-    ch.finish(); await ch.card('The end of Chapter Two', known ? 'She put the kettle on' : 'Somebody is home', [known ? 'It was never the empty house. Somebody lit every lamp in it, every night for nine years, and everybody walked past.' : 'The empty house was never empty. Somebody lights every lamp in there, every night, and nobody has ever noticed.', 'Chapter Three is still being written. Until then, the village is yours to potter about in.'], 'Back to the village'); ch.leave(1);
+    ch.finish(); await ch.card('The end of Chapter Two', known ? 'She put the kettle on' : 'Somebody is home', [known ? 'It was never the empty house. Somebody lit every lamp in it, every night for nine years, and everybody walked past.' : 'The empty house was never empty. Somebody lights every lamp in there, every night, and nobody has ever noticed.', 'The post office will still be there when you\'re ready. Until then, the village is yours to potter about in.'], 'Back to the village'); ch.leave(1);
   },
   after(ch) { const a = ch.app; ch.fly('empty'); setTimeout(() => a.hintSay('There\'s a light on in the empty house.', 6), 2600); },
 };
