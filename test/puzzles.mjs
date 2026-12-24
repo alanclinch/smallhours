@@ -1,0 +1,9 @@
+// Works every puzzle out from scratch, and complains unless there is exactly one answer and it's the one we say. node test/puzzles.mjs
+globalThis.document = { createElementNS: () => ({ setAttribute() {}, append() {} }) }; const P = await import('../src/puzzles.js'); let bad = 0; const ok = (n, v) => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n); };
+{ // change one clock, any one, to any minute, and see which changes leave them evenly spaced
+  const t = Array.from({ length: P.NINE.n }, (_, i) => P.nineShows(i) % 720), fix = []; for (let i = 0; i < t.length; i++) for (let m = 0; m < 720; m++) { if (m === t[i]) continue; const u = [...t]; u[i] = m; const d = (u[1] - u[0] + 720) % 720; if (u.every((x, k) => !k || (x - u[k - 1] + 720) % 720 === d)) fix.push([i, m]); } ok('nine: one culprit, ' + JSON.stringify(fix), fix.length === 1 && fix[0][0] === P.NINE.bad && fix[0][1] === 245); }
+{ const k = [0, 1, 2, 3].filter(k => P.BIRDS.filter(b => b.t(k)).length === 1); ok('birds: one door, ' + k, k.length === 1 && k[0] === 2); }
+{ const S = []; const go = (i, left, p) => { if (i === 4) { const w = P.turning(p); if (!w.clash && w.way[5]) S.push(p.join()); return; } go(i + 1, left, [...p, 0]); left.forEach((r, j) => go(i + 1, left.filter((_, k) => k !== j), [...p, r])); }; go(0, P.GEARS.r, []); ok('gears: one way to do it, ' + S, S.length === 1 && S[0] === '46,22,38,30'); }
+{ const g = P.STROKES.secs / (P.STROKES.n - 1), S = []; for (let n = 1; n <= 30; n++) if ((n - 1) * g === P.STROKES.long) S.push(n); ok('strokes: ' + S, S.length === 1 && S[0] === 13); }
+{ const f = P.FOLK.map(f => f[1]); ok('wheel: twelve different pictures, all there, and a key over', new Set(f).size === 12 && f.every(k => P.RING.includes(k)) && P.RING.length === 13 && P.RING.filter(k => !f.includes(k)).join() === 'key'); }
+console.log(bad ? bad + ' bad' : 'all good'); process.exit(bad ? 1 : 0);

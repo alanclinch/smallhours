@@ -6,7 +6,7 @@ import { cap } from './sim.js';
 
 const OWNER = { bakery: 'dorrie', clocks: 'peverell', post: 'nesta', hall: 'gordon', surgery: 'halasz', chapel: 'philpott', lamps: 'len', cabin: 'ragna', hut: 'joss' };
 // Where Tam and Wilf hide: out of doors, on the far side of something, so that you have to go round it. c is what's in the way, and how wide it is.
-const HIDES = {
+export const HIDES = {
   board: { x: SPOTS.board.x, z: SPOTS.board.z - .95, n: 'the noticeboard', w: 'bet', t: 'The noticeboard\'s got boots on.' },
   well: { x: SPOTS.well.x, z: SPOTS.well.z - 1.12, n: 'the well', w: 'gordon', t: 'I went to draw some water and the well said "shh".' },
   tree: { x: 1, z: -2.45, n: 'the big tree', w: 'halasz', t: 'The big tree sneezed. It is the wrong season for it.' },
@@ -22,14 +22,14 @@ const press = (s, v) => { for (let i = 0; i < 5; i++) s.lamps[RING[i]] = !!v.on[
 export const FAVOURS = [
   { id: 'hide', who: 'tam', title: 'Hide and seek', goal: 'Find Tam and Wilf',
     ask: 'We\'re playing hide and seek and you\'re IT. No looking. You\'re looking. Right, GO!',
-    start(s, v) { v.at = { tam: s.pick(['tree', 'empty', 'clocks']), wilf: s.pick(['board', 'well', 'fir']) }; v.got = v.got || []; },
+    start(s, v) { if (s.flags.tools) { v.at = { tam: 'tree', wilf: 'board' }; v.easy = 1; } else v.at = { tam: s.pick(['tree', 'empty', 'clocks']), wilf: s.pick(['board', 'well', 'fir']) }; v.got = v.got || []; },
     keep(s, v) {
       if (!v.at) { this.start(s, v); delete v.in; } if (!v.ready) { if (s.abs - s.fav.at < 45) return; v.ready = 1; } v.t = (v.t || 0) + 1;
       for (const i of ['tam', 'wilf']) if (!v.got.includes(i)) { const p = s.people[i], q = HIDES[v.at[i]]; if (p.tum) continue; if (!(p.act && p.act.name === 'favour') || p.inside || dist(p.x, p.z, q.x, q.z) > .3) { s.pin(i, 'hiding', 'look'); p.inside = null; p.x = q.x; p.z = q.z; p.a = 0; } if (v.t > 110 && (v.t + (i === 'tam' ? 0 : 14)) % 28 === 0) s.say(p, s.pick(['Hee hee.', '*snort*', 'Shh!', 'Hee.']), 3); }
     },
     mind(s, v, p) { if (v.at) for (const i of ['tam', 'wilf']) if (!v.got.includes(i) && HIDES[v.at[i]].w === p.id) return HIDES[v.at[i]].t; return { ragna: 'I saw which way they went. I\'m not a snitch.', joss: 'They\'ll be outside somewhere. Nobody\'d have \'em in, not wi\' them boots.' }[p.id]; },
     look(s, v, kind, id, cam) {
-      if (kind !== 'person' || !v.at || !v.at[id] || v.got.includes(id)) return null; if (!v.ready) return 'no'; const q = HIDES[v.at[id]]; if (cam && !inView(q.x, q.z, cam)) return 'behind';
+      if (kind !== 'person' || !v.at || !v.at[id] || v.got.includes(id)) return null; if (!v.ready) return 'no'; const q = HIDES[v.at[id]]; if (cam && !(v.easy && id === 'wilf') && !inView(q.x, q.z, cam)) return 'behind';
       v.got.push(id); const p = s.people[id]; s.redo(p); s.say(p, id === 'tam' ? 'You went ROUND! That\'s CHEATING! Do it again!' : 'Found me. I knew you would. I wasn\'t even worried.', 5); if (v.got.length > 1) s.favDone(); else s.emit('favour', { st: 'step', say: id === 'tam' ? 'That\'s Tam. One to go.' : 'That\'s Wilf. One to go.' }); return 'found';
     },
     say: v => `${v.got.length} of 2 found. Look behind things`, hints: ['They\'re outdoors, on the far side of something. Turn the globe and look round the back.', 'Get in close, and go round things that are big enough to hide a child: a tree, a house, the noticeboard. When you see one of them, tap on them.', (s, v) => { const l = ['tam', 'wilf'].filter(i => !v.got.includes(i)); return v.at ? l.map(i => `${cap(s.people[i].c.short)} is behind ${HIDES[v.at[i]].n}.`).join(' ') : 'Wait until they\'ve hidden.'; }],
@@ -120,7 +120,7 @@ export const favours = {
     if (F.id && F.st === 'on') { const f = BY[F.id]; if (f.skip && f.skip(this) && !f.keep) return this.favDone(); if (f.keep && !this.fast) f.keep(this, F.v); return; } // nothing much happens to it while you're away
     if (F.id && this.people[BY[F.id].who].gone) { F.id = null; F.next = this.abs + 30; this.emit('favour', { st: 'off' }); }
     if (F.id || this.abs < F.next || this.meeting) return; const f = FAVOURS.find(f => !F.done.includes(f.id) && !(F.skip || []).includes(f.id)); if (!f) return;
-    if (f.skip && f.skip(this)) { (F.skip || (F.skip = [])).push(f.id); return; } const p = this.people[f.who]; if (p.asleep || p.gone || p.hidden || this.hour < 7.5 || this.hour > 21) return; F.id = f.id; F.st = 'offer'; F.v = {}; F.heard = []; F.hint = 0; this.emit('favour', { st: 'offer' });
+    if (f.skip && f.skip(this)) { (F.skip || (F.skip = [])).push(f.id); return; } const p = this.people[f.who]; if (p.asleep || p.gone || p.hidden || this.hour < 7.5 || this.hour > (this.flags.tools && F.done.length < 4 ? 23 : 21)) return; F.id = f.id; F.st = 'offer'; F.v = {}; F.heard = []; F.hint = 0; this.emit('favour', { st: 'offer' });
   },
   favOpen(id) { // somebody with a ! has been listened to
     const F = this.fav; if (!F || F.st !== 'offer' || BY[F.id].who !== id) return false; const f = BY[F.id]; F.st = 'on'; F.at = this.abs; if (f.prep) f.prep(this, F.v); if (f.start) f.start(this, F.v); if (f.pocket) this.emit('favour', { st: 'pocket', any: f.pocket }); this.emit('favour', { st: 'on' }); return true;
@@ -131,5 +131,5 @@ export const favours = {
   favCall(k, ...a) { const F = this.fav; if (!F || F.st !== 'on') return null; const f = BY[F.id]; return f[k] ? f[k](this, F.v, ...a) : null; },
   favHint() { const F = this.fav, f = BY[F.id]; if (F.hint < f.hints.length) F.hint++; return F.hint; },
   favHints() { const F = this.fav, f = BY[F.id]; return f.hints.slice(0, F.hint).map(h => val(h, this, F.v)); },
-  favDone() { const F = this.fav; if (!F) return; const f = BY[F.id], v = F.v; F.done.push(f.id); F.id = null; F.v = {}; F.st = null; F.next = this.abs + 75; this.log(val(f.done, v), 4, [f.who]); const p = this.people[f.who]; p.mood = Math.min(1, p.mood + .5); this.emit('favour', { st: 'done', id: f.id, title: f.title, txt: val(f.done, v), last: !FAVOURS.some(g => !F.done.includes(g.id) && !(F.skip || []).includes(g.id) && !(g.skip && g.skip(this))) }); },
+  favDone() { const F = this.fav; if (!F) return; const f = BY[F.id], v = F.v; F.done.push(f.id); F.id = null; F.v = {}; F.st = null; F.next = this.abs + (this.flags.tools && F.done.length < 4 ? 6 : 75); this.log(val(f.done, v), 4, [f.who]); const p = this.people[f.who]; p.mood = Math.min(1, p.mood + .5); this.emit('favour', { st: 'done', id: f.id, title: f.title, txt: val(f.done, v), last: !FAVOURS.some(g => !F.done.includes(g.id) && !(F.skip || []).includes(g.id) && !(g.skip && g.skip(this))) }); },
 };

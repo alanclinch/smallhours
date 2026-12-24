@@ -66,16 +66,17 @@ export class Hands {
   }
   // ---- showing how ----
   coach(t, sub, btns = [], pic = 'phone') {
+    if (this.sticky) return; this.box.classList.remove('small');
     const c = this.box; c.textContent = ''; if (pic) { const p = el('div', 'pic'); if (pic === 'phone') p.innerHTML = PHONE; else { p.classList.add('finger', pic); p.append(el('i')); if (pic === 'pinch') p.append(el('i')); } c.append(p); } c.append(el('b', '', t)); if (sub) c.append(el('span', '', sub)); if (btns.length) { const r = el('div', 'row'); for (const [n, f] of btns) { const b = el('button', f ? '' : 'two', n); b.addEventListener('click', () => { this.hush(); if (f) f(); }); r.append(b); } c.append(r); } c.hidden = false; this.boxAt = performance.now();
   }
-  aside() { if (!this.app.intro.on && !this.box.hidden && performance.now() - this.boxAt > 2500) this.hush(); } // read, and got on with something else
+  aside() { if (!this.sticky && !this.app.intro.on && !this.box.hidden && performance.now() - this.boxAt > 2500) this.hush(); } // read, and got on with something else
   hush() { this.box.hidden = true; }
   kite(stage) { // the first shake anybody does. Stage 1 says how, stage 2 will do it for them
     if (this.buttons) return; const b = []; if (this.needsAsk && get('motion') !== 'no') b.push(['Let me shake the phone', () => { this.allow().then(() => this.app.intro.stuck && this.kite(stage)); }]); if (stage > 1) b.push(['Do it for me', () => this.app.doShake(.7, 1, .2)]);
     this.coach('Shake it!', this.needsAsk ? 'Rub the glass quickly from side to side.' : this.sense ? 'Shake your phone. Or rub the glass quickly from side to side.' : 'Rub the glass quickly from side to side.', b);
   }
   moved() { // for somebody who had the buttons last time
-    if (!TOUCH || get('tidy')) return; const old = get('hands'); put('tidy', '1'); put('hands', '1'); if (!this.app.returning) return; const go = () => { if (!$('#modal').hidden || this.app.ui.sel) return setTimeout(go, 1500); const tidy = 'Pockets, writing, the weather and the clock are behind the hand. The notebook and the paper are behind the book.';
+    if (!TOUCH || get('tidy')) return; const old = get('hands'); put('tidy', '1'); put('hands', '1'); if (!this.app.returning) return; const go = () => { if (!$('#modal').hidden || this.app.ui.sel || this.sticky) return setTimeout(go, 1500); const tidy = 'Pockets, writing, the weather and the clock are behind the hand. The notebook and the paper are behind the book.';
       if (old || this.buttons) this.coach('We\'ve tidied up.', tidy, [['All right', () => {}]], 'tap'); else this.coach('We\'ve tidied up.', tidy + ' To shake it, ' + (this.needsAsk ? '' : 'shake your phone, or ') + 'rub the glass quickly from side to side. To knock, rap on it twice.', this.needsAsk ? [['Let me shake the phone', () => this.allow()], ['All right', null]] : [['All right', () => {}]]); }; setTimeout(go, 2600);
   }
   settings() { // at the back of the notebook
