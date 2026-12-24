@@ -9,7 +9,19 @@ export class Hands {
     this.app = app; this.touch = TOUCH; this.buttons = !TOUCH || get('buttons') === '1'; this.mode(); this.box = $('#coach'); if (!TOUCH || !('DeviceMotionEvent' in window)) return;
     this.sense = 1; this.askFor = typeof DeviceMotionEvent.requestPermission === 'function' ? DeviceMotionEvent.requestPermission.bind(DeviceMotionEvent) : null; this.allowed = !this.askFor; addEventListener('devicemotion', e => this.felt(e));
   }
-  mode() { document.body.classList.toggle('hands', !this.buttons); }
+  mode() { document.body.classList.toggle('hands', !this.buttons); document.body.classList.toggle('calm', TOUCH); }
+  // ---- what there is to press, which turns up as they need it ----
+  dock() {
+    const b = document.body.classList, set = k => { for (const [c, i] of [['hand', '#d-hand'], ['book', '#d-book']]) { b.toggle(c, c === k); $(i).setAttribute('aria-expanded', c === k); } if (k) this.hush(); }; this.fold = () => { if (b.contains('hand') || b.contains('book')) set(null); $('#d-hand').setAttribute('aria-expanded', !!this.app.ui.open); };
+    $('#d-hand').addEventListener('click', () => { $('#d-hand').classList.remove('new'); this.app.snd.clack(); if (this.app.ui.open) { this.app.ui.tray(null); this.fold(); } else set(b.contains('hand') ? null : 'hand'); }); $('#d-book').addEventListener('click', () => { $('#d-book').classList.remove('new'); this.app.snd.clack(); if (this.app.ui.open) this.app.ui.tray(null); set(b.contains('book') ? null : 'book'); });
+    if (TOUCH) { $('#top').prepend($('#b-post')); $('#top').append($('#b-sound')); $('#top').addEventListener('click', e => { if (e.target.id !== 'b-sound') this.fold(); }); for (const i of ['pockets', 'write', 'weather']) $('#b-' + i).addEventListener('click', () => { $('#b-' + i).classList.remove('new'); this.fold(); }); } this.tools();
+  }
+  tools() { const t = this.app.sim.flags.tools; for (const k of ['pockets', 'write', 'weather', 'clock', 'book']) document.body.classList.toggle('no-' + k, !!t && !t[k]); }
+  has(k) { const t = this.app.sim.flags.tools; return !t || !!t[k]; }
+  give(k, say) { // here's another thing you can do
+    const t = this.app.sim.flags.tools; if (!t || t[k]) return false; t[k] = 1; this.tools(); const b = $(k === 'book' ? '#d-book' : '#d-hand'); if (say) { b.classList.add('new'); $({ clock: '#dial', book: '#b-notes' }[k] || '#b-' + k).classList.toggle('new', k !== 'book' && k !== 'clock'); } return true;
+  }
+  giveAll() { let n = 0; for (const k of ['pockets', 'write', 'weather', 'clock', 'book']) if (this.give(k)) n++; return n; }
   setButtons(on) { this.buttons = on; put('buttons', on ? '1' : '0'); this.mode(); }
   buzz(n) { if (TOUCH && navigator.vibrate) navigator.vibrate(n); }
   // ---- shaking the phone ----
@@ -53,8 +65,8 @@ export class Hands {
     if (g) { a.dropAt(g.x, g.z); this.buzz(18); if (a.ui.open === 'pockets') a.ui.tray(null); } else { a.arm(null); a.ui.pockets(); }
   }
   // ---- showing how ----
-  coach(t, sub, btns = [], pic = 1) {
-    const c = this.box; c.textContent = ''; if (pic) { const p = el('div', 'pic'); p.innerHTML = PHONE; c.append(p); } c.append(el('b', '', t)); if (sub) c.append(el('span', '', sub)); if (btns.length) { const r = el('div', 'row'); for (const [n, f] of btns) { const b = el('button', f ? '' : 'two', n); b.addEventListener('click', () => { this.hush(); if (f) f(); }); r.append(b); } c.append(r); } c.hidden = false; this.boxAt = performance.now();
+  coach(t, sub, btns = [], pic = 'phone') {
+    const c = this.box; c.textContent = ''; if (pic) { const p = el('div', 'pic'); if (pic === 'phone') p.innerHTML = PHONE; else { p.classList.add('finger', pic); p.append(el('i')); if (pic === 'pinch') p.append(el('i')); } c.append(p); } c.append(el('b', '', t)); if (sub) c.append(el('span', '', sub)); if (btns.length) { const r = el('div', 'row'); for (const [n, f] of btns) { const b = el('button', f ? '' : 'two', n); b.addEventListener('click', () => { this.hush(); if (f) f(); }); r.append(b); } c.append(r); } c.hidden = false; this.boxAt = performance.now();
   }
   aside() { if (!this.app.intro.on && !this.box.hidden && performance.now() - this.boxAt > 2500) this.hush(); } // read, and got on with something else
   hush() { this.box.hidden = true; }
@@ -63,7 +75,8 @@ export class Hands {
     this.coach('Shake it!', this.needsAsk ? 'Rub the glass quickly from side to side.' : this.sense ? 'Shake your phone. Or rub the glass quickly from side to side.' : 'Rub the glass quickly from side to side.', b);
   }
   moved() { // for somebody who had the buttons last time
-    if (this.buttons || get('hands')) return; put('hands', '1'); if (!this.app.returning) return; const go = () => { if (!$('#modal').hidden || this.app.ui.sel) return setTimeout(go, 1500); this.coach('Shake and Tap aren\'t buttons any more.', (this.needsAsk ? 'To shake it, rub the glass quickly from side to side.' : 'To shake it, shake your phone, or rub the glass quickly from side to side.') + ' To knock, rap on the glass with your finger, twice.', this.needsAsk ? [['Let me shake the phone', () => this.allow()], ['All right', null]] : [['All right', () => {}]]); }; setTimeout(go, 2600);
+    if (!TOUCH || get('tidy')) return; const old = get('hands'); put('tidy', '1'); put('hands', '1'); if (!this.app.returning) return; const go = () => { if (!$('#modal').hidden || this.app.ui.sel) return setTimeout(go, 1500); const tidy = 'Pockets, writing, the weather and the clock are behind the hand. The notebook and the paper are behind the book.';
+      if (old || this.buttons) this.coach('We\'ve tidied up.', tidy, [['All right', () => {}]], 'tap'); else this.coach('We\'ve tidied up.', tidy + ' To shake it, ' + (this.needsAsk ? '' : 'shake your phone, or ') + 'rub the glass quickly from side to side. To knock, rap on it twice.', this.needsAsk ? [['Let me shake the phone', () => this.allow()], ['All right', null]] : [['All right', () => {}]]); }; setTimeout(go, 2600);
   }
   settings() { // at the back of the notebook
     if (!TOUCH) return null; const d = el('div', 'hset'); if (this.needsAsk) { const a = el('button', 'quiet', 'Let me shake the phone'); a.addEventListener('click', () => this.allow().then(ok => { a.textContent = ok ? 'Done. Give it a shake.' : 'Your phone said no. Close the browser and open this again if you change your mind.'; })); d.append(a); }
