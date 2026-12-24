@@ -143,7 +143,7 @@ export const talk = {
   thought(p) {
     const V = k => this.voice(p, k); const why = (id, s) => { const r = this.rel(p.id, id).why.filter(y => s * y.d > 0).pop(); return r && r.txt; };
     if (p.inwater) return 'Cold. Cold cold cold cold cold.'; if (p.tum) return this.pick(['Not now.', 'Which way is up?', 'I left the stove on.']);
-    const rd = this.riddleSay(p); if (rd) return rd;
+    const rd = this.riddleSay(p) || this.favSay(p); if (rd) return rd;
     if (p.asleep) return this.dream(p);
     const tm = !p.asleep && this.taleMind(p); if (tm) return tm;
     const sec = { nightbake: 's_bread', forge: 's_letters', attic: 's_globe', edge: 's_edge', thirteen: 's_bell', leave: 's_love', pray: 's_faith' }[p.act && p.act.name]; if (sec) { this.notice(sec); return V('secret'); }

@@ -10,6 +10,7 @@ import { parcels } from './post.js';
 import { serial } from './serial.js';
 import { visits, dress } from './visits.js';
 import { riddle } from './case.js';
+import { favours } from './favours.js';
 
 export const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 export const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -142,7 +143,7 @@ export class Sim {
     for (const p of this.all) this.body(p);
     if (c % 2 === 0) this.meetings2();
     if (this.slideAt && this.abs > this.slideAt) { this.slideAt = 0; this.roofSlide(); }
-    if (c % 5 === 0) { this.arcTick(); this.taleTick(); this.goalTick(); this.visitTick(); this.riddleTick(); }
+    this.favTick(); if (c % 5 === 0) { this.arcTick(); this.taleTick(); this.goalTick(); this.visitTick(); this.riddleTick(); }
   }
   onHour(h) {
     const n = h === 0 ? 13 : h > 12 ? h - 12 : h; this.emit('bell', { n, h });
@@ -255,7 +256,7 @@ export class Sim {
     if (this.ghost) this.revealGhost();
     if (!this.fast) for (const o of this.objects) if (o.st === 'lying' && !o.fall) { o.x = clamp(o.x + dx * power * 2 * this.rng(), -8, 8); o.z = clamp(o.z + dz * power * 2 * this.rng(), -8, 8); }
     if (this.abs - (this.lastUpsetFact || -999) > 60) { this.lastUpsetFact = this.abs; this.flags.upsets = (this.flags.upsets || 0) + 1; this.log(big ? 'An Upset. Everything that was down is up.' : 'A small Upset. Several people are pretending nothing happened.', big ? 3 : 2, [], { x: 0, z: 0 }); }
-    this.digWatch = this.abs + 30; if (big) this.slideAt = this.abs + 28; if (this.flags.kite === 'tree') this.kiteDown(); this.emit('shake', { power });
+    this.digWatch = this.abs + 30; if (big) this.slideAt = this.abs + 28; if (this.flags.kite === 'tree') this.kiteDown(); this.favCall('shake', power); this.emit('shake', { power });
   }
   roofSlide() { // what went up on the roofs comes down in front of the door, given company worth trapping
     const foes = b => { const w = this.all.filter(p => p.inside === b.id); return w.length < 2 || w.every(p => p.c.home === b.id || p.asleep) ? 0 : w.some(p => w.some(q => q !== p && this.like(p.id, q.id) < -28)) ? 3 : 1; };
@@ -304,7 +305,7 @@ export class Sim {
   load(s) {
     const u = (b, f) => { const t = atob(b); for (let i = 0; i < t.length; i++) f[i] = t.charCodeAt(i) / 180; };
     this.abs = s.abs; this.off = s.off; this.born = s.born; this.snow = new Snow(); this.snow.settleDrift(s.g[0], s.g[1]); u(s.d, this.snow.d); u(s.ink, this.snow.ink); this.snow.air = s.air; this.snow.roof = s.roof;
-    for (const k of ['weather', 'fid', 'oid', 'lamps', 'objects', 'laws', 'chron', 'issues', 'notes', 'snowmen', 'mayor', 'meetQ', 'couples', 'flags', 'goose', 'cat', 'you', 'drawer', 'thin']) this[k] = s[k];
+    for (const k of ['weather', 'fid', 'oid', 'lamps', 'objects', 'laws', 'chron', 'issues', 'notes', 'snowmen', 'mayor', 'meetQ', 'couples', 'flags', 'goose', 'cat', 'you', 'drawer', 'thin']) this[k] = s[k]; for (const o of this.objects) if (o.reading) { delete o.reading; o.read = 0; }
     if (this.flags.guest) dress(this.flags.guest.w, this.flags.guest.from); this.people = {}; for (const id of IDS) { this.people[id] = Object.assign(this.makePerson(id), s.people[id] || {}); if (!this.people[id].asleep) this.people[id].asleep = false; }
     for (const o of this.objects) if (o.fall > 0) o.fall = .01; for (const o of this.objects) if (o.st === 'moving') o.st = 'lying';
     if (s.asking && this.flags.q) delete this.flags.q[s.asking];
@@ -312,4 +313,4 @@ export class Sim {
   }
 }
 Object.assign(Sim.prototype, minds, talk, arcs, press, parcels);
-for (const m of [serial, visits, riddle]) Object.defineProperties(Sim.prototype, Object.getOwnPropertyDescriptors(m));
+for (const m of [serial, visits, riddle, favours]) Object.defineProperties(Sim.prototype, Object.getOwnPropertyDescriptors(m));
