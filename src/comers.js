@@ -1,0 +1,9 @@
+// Three people who weren't here at the beginning. They keep out of sight until it's time (see lives.js).
+export const NEW = {
+  midge: { name: 'Midge Fennimore', short: 'Midge', they: 'she', them: 'her', their: 'her', age: 29, role: 'beekeeper', home: 'pub', work: null, hidden: 1, comer: 1, line: 'Keeps bees. Came with three hives and one suitcase, and tells the bees everything.', voice: 350,
+    look: { coat: '#c7a24a', trim: '#4a3a24', hat: 'wide', hatc: '#e9d49a', scarf: '#5b7d4a', skin: '#a9714c', hair: '#2a1c14', build: .95, h: .99 }, t: { warm: .8, nosy: .3, embroider: .2, proud: .2, brave: .8, curious: .7, temper: .1, shy: .3, honest: .85, pious: .2, light: .7 } },
+  quill: { name: 'Mr Ambrose Quill', short: 'Mr Quill', they: 'he', them: 'him', their: 'his', age: 67, role: 'schoolmaster', home: 'surgery', work: null, hidden: 1, comer: 1, line: 'Opened a school on his second day. Hadn\'t asked whether there were any children.', voice: 155,
+    look: { coat: '#5a5f45', trim: '#d8cba4', hat: 'bowler', hatc: '#4a3f33', scarf: '#a8553a', skin: '#edc9b0', hair: '#efece4', build: .9, h: 1.08 }, t: { warm: .6, nosy: .3, embroider: .3, proud: .6, brave: .3, curious: .9, temper: .3, shy: .2, honest: .8, pious: .3, light: .35 } },
+  juno: { name: 'Juno Peverell', short: 'Juno', they: 'she', them: 'her', their: 'her', age: 6, role: 'Miss Peverell\'s great-niece', home: 'clocks', work: null, kid: 1, hidden: 1, comer: 1, line: 'Six. Walked in on her own, with a label on. Asks why until somebody sits down.', voice: 560,
+    look: { coat: '#4f8f8a', trim: '#fff1d0', hat: 'bobble', hatc: '#e0a93b', scarf: '#d97b9a', skin: '#efcdb6', hair: '#8a5a34', build: .84, h: .58 }, t: { warm: .7, nosy: .8, embroider: .5, proud: .3, brave: .8, curious: 1, temper: .35, shy: .1, honest: .9, pious: .2, light: .9 } },
+};

@@ -1,4 +1,5 @@
 // Who lives here. Numbers run 0..1 unless noted.
+import { NEW } from './comers.js';
 export const CAST = {
   dorrie: { name: 'Dorrie Backhouse', short: 'Dorrie', they: 'she', them: 'her', their: 'her', age: 47, role: 'baker', home: 'bakery', work: 'bakery',
     line: 'Bakes for twelve. Apologises to the loaves that come out wrong.', voice: 330,
@@ -53,9 +54,10 @@ export const CAST = {
     look: { coat: '#e4e8ec', trim: '#b9c8d4', hat: 'hood', hatc: '#e4e8ec', scarf: '#7fb0c8', skin: '#e9c7b2', hair: '#6a4a3a', build: .92, h: 1.03 },
     t: { warm: .9, nosy: .3, embroider: 0, proud: .1, brave: 1, curious: .6, temper: .05, shy: .4, honest: .9, pious: .3, light: .5 } },
 };
+Object.assign(CAST, NEW);
 CAST.guest = { ...CAST.dorrie, hidden: 1 }; // whoever is staying, dressed by visits.js
 export const IDS = Object.keys(CAST);
-export const TWELVE = IDS.filter(i => i !== 'ida' && i !== 'guest');
+export const TWELVE = IDS.filter(i => !CAST[i].hidden);
 
 // Opinions they start with: [from, to, warmth -100..100, why]. b = both ways.
 export const TIES = [

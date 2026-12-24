@@ -13,6 +13,7 @@ import { riddle } from './case.js';
 import { favours } from './favours.js';
 import { letters } from './letters.js';
 import { seasons, COLD } from './seasons.js';
+import { lives } from './lives.js';
 
 export const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 export const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -29,7 +30,7 @@ export class Sim {
     this.born = Date.now() + '' + Math.random(); this.abs = 0; this.off = 15 * 60 + 40; // twenty to four, just before the lamps
     this.snow = new Snow();
     this.weather = { kind: 'still', until: 420 };
-    this.fid = 1; this.oid = 1;
+    this.fid = 1; this.oid = 1; this.flags = {}; this.grow();
     this.people = {};
     for (const id of IDS) this.people[id] = this.makePerson(id);
     for (const [a, b, v, why, both] of TIES) {
@@ -146,7 +147,7 @@ export class Sim {
     for (const p of this.all) this.body(p);
     if (c % 2 === 0) this.meetings2();
     if (this.slideAt && this.abs > this.slideAt) { this.slideAt = 0; this.roofSlide(); }
-    this.favTick(); if (c % 5 === 0) { this.arcTick(); this.taleTick(); this.goalTick(); this.visitTick(); this.riddleTick(); this.penTick(); this.seaTick(); }
+    this.favTick(); if (c % 5 === 0) { this.arcTick(); this.taleTick(); this.goalTick(); this.visitTick(); this.riddleTick(); this.penTick(); this.seaTick(); this.liveTick(); }
   }
   onHour(h) {
     const n = h === 0 ? 13 : h > 12 ? h - 12 : h; this.emit('bell', { n, h });
@@ -309,11 +310,11 @@ export class Sim {
     const u = (b, f) => { const t = atob(b); for (let i = 0; i < t.length; i++) f[i] = t.charCodeAt(i) / 180; };
     this.abs = s.abs; this.off = s.off; this.born = s.born; this.snow = new Snow(); this.snow.settleDrift(s.g[0], s.g[1]); u(s.d, this.snow.d); u(s.ink, this.snow.ink); this.snow.air = s.air; this.snow.roof = s.roof;
     for (const k of ['weather', 'fid', 'oid', 'lamps', 'objects', 'laws', 'chron', 'issues', 'notes', 'snowmen', 'mayor', 'meetQ', 'couples', 'flags', 'goose', 'cat', 'you', 'drawer', 'thin']) this[k] = s[k]; for (const o of this.objects) if (o.reading) { delete o.reading; o.read = 0; }
-    if (this.flags.guest) dress(this.flags.guest.w, this.flags.guest.from); this.people = {}; for (const id of IDS) { this.people[id] = Object.assign(this.makePerson(id), s.people[id] || {}); if (!this.people[id].asleep) this.people[id].asleep = false; }
+    if (this.flags.guest) dress(this.flags.guest.w, this.flags.guest.from); this.grow(); this.people = {}; for (const id of IDS) { this.people[id] = Object.assign(this.makePerson(id), s.people[id] || {}); if (!this.people[id].asleep) this.people[id].asleep = false; }
     for (const o of this.objects) if (o.fall > 0) o.fall = .01; for (const o of this.objects) if (o.st === 'moving') o.st = 'lying';
     if (s.asking && this.flags.q) delete this.flags.q[s.asking];
     this.ghost = null; this.question = null; this.tide(); this.meeting = null; this.lastHour = Math.floor(this.hour); this.savedAt = s.saved;
   }
 }
 Object.assign(Sim.prototype, minds, talk, arcs, press, parcels);
-for (const m of [serial, visits, riddle, favours, letters, seasons]) Object.defineProperties(Sim.prototype, Object.getOwnPropertyDescriptors(m));
+for (const m of [serial, visits, riddle, favours, letters, seasons, lives]) Object.defineProperties(Sim.prototype, Object.getOwnPropertyDescriptors(m));

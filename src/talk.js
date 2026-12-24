@@ -10,7 +10,7 @@ import { cap } from './sim.js';
 
 const LINE = 6.6; // village minutes a line stays up
 export const talk = {
-  voice(p, key, vars = {}) { const v = VOICE[p.id][key]; return this.fill(v && v.length ? this.fresh1(p.id + key, v) : '', vars); },
+  voice(p, key, vars = {}) { const v = VOICE[p.id][key]; return this.fill(v && v.length ? this.fresh1(p.id + key, v).replace('because I\'m ten ', `because I'm ${this.ageWord('tam')} `) : '', vars); },
   fill(t, vars) { return t.replace(/\{x\}/g, vars.x || 'you').replace(/^\w/, c => c.toUpperCase()); },
   // the bare news, as said by one person to another
   core(f, sp, li, i) {

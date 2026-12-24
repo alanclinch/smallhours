@@ -1,7 +1,7 @@
 // The bits and pieces that belong to the puzzles, and that stay put once you've solved them.
 import * as T from 'three';
 import { Kit } from './gfx.js';
-import { SPOTS, LAMPS } from './world.js';
+import { SPOTS, LAMPS, HIVES } from './world.js';
 import { FLAGS } from './flags.js';
 const S = f => { const k = new Kit(); f(k); return k.mesh({ smooth: 1 }); };
 const TOP = { x: SPOTS.tree.x - .42, y: 2.35, z: SPOTS.tree.z + .05 }, PEG = { x: -4.1, z: 3.4 };
@@ -26,7 +26,12 @@ export class Props {
     if (!this.P) { const g = new T.CircleGeometry(.085, 12); g.rotateX(-Math.PI / 2); g.scale(.72, 1, 1.35); this.P = new T.InstancedMesh(g, new T.MeshBasicMaterial({ color: '#25305c', transparent: true, opacity: .62, depthWrite: false }), 40); this.P.frustumCulled = false; this.g.add(this.P); }
     this.P.visible = true; this.P.count = n; const m = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), one = new T.Vector3(1, 1, 1); q.setFromAxisAngle(up, l.a); for (let i = 0; i < n; i++) { const [x, z] = l.at[i]; m.compose(new T.Vector3(x, this.floor(x, z) + .03, z), q, one); this.P.setMatrixAt(i, m); } this.P.instanceMatrix.needsUpdate = true;
   }
+  bees(sim, t) { // three hives, and whoever is at home
+    if (!sim.flags.hives) return; if (!this.B) { const g = this.B = new T.Group(); this.hv = HIVES.map(([x, z], i) => { const m = S(k => { k.box('#6b4a32', .44, .05, .4, 0, .16, 0); for (const a of [-.16, .16]) for (const b of [-.14, .14]) k.box('#5b3d28', .04, .18, .04, a, .07, b); for (let j = 0; j < 6; j++) k.tor(j % 2 ? '#d9ac52' : '#c7963c', .16 - (j > 2 ? (j - 2) ** 1.5 * .024 : 0), .036, 0, .215 + j * .052, 0, Math.PI / 2); k.ball('#d9ac52', .1, 0, .46, 0, 1, .7, 1, 9); k.ball('#2a1c14', .035, 0, .22, .165, 1, .9, .5, 7); k.box(['#c8403a', '#4f8fb0', '#5b8a5a'][i], .12, .07, .01, 0, .33, .2, -.15); }); m.position.set(x, 0, z); g.add(m); return m; }); const n = 42, q = new T.BufferGeometry(); q.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); this.bz = new T.Points(q, new T.PointsMaterial({ color: '#3a2a10', size: .045 })); this.bz.frustumCulled = false; g.add(this.bz); this.g.add(g); }
+    HIVES.forEach(([x, z], i) => { this.hv[i].position.y = this.floor(x, z) - .02; }); const h = sim.sunHour, on = this.bz.visible = sim.mild && h > 7 && h < 17.5 && !['rain', 'gale'].includes(sim.weather.kind); if (!on) return; const P = this.bz.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const [x, z] = HIVES[i % 3], far = i % 7 === 0 ? 2.6 : .5 + (i % 5) * .13, a = t * (1.1 + (i % 4) * .37) + i * 2.4; P.setXYZ(i, x + Math.sin(a) * far, this.hv[i % 3].position.y + .5 + Math.sin(a * 1.7 + i) * .22 + (far > 1 ? .25 : 0), z + .2 + Math.cos(a * .83 + i) * far * .8); } P.needsUpdate = true;
+  }
   update(sim, t, dt) {
+    this.bees(sim, t);
     this.steps(sim); this.bunting(sim, t); this.specs(sim, t);
     const F = sim.flags; if (!F.kite) { if (this.K) this.K.visible = this.line.visible = this.peg.visible = false; return; } const K = this.K || (this.K = this.kite()); K.visible = true; const up = F.kite === 'fly'; this.line.visible = this.peg.visible = up;
     if (F.kite === 'tree') { K.position.set(TOP.x, TOP.y, TOP.z); K.rotation.set(-.5, -.35, 2.5 + Math.sin(t * 1.7) * .07); K.scale.setScalar(.95); this.ft = 0; }

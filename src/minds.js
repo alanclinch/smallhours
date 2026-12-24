@@ -5,7 +5,7 @@ import { GIFTS } from './facts.js';
 import { THINGS } from './things.js';
 import { cap } from './sim.js';
 
-const BED = { dorrie: [20.5, 4], len: [8, 15.4], philpott: [.4, 7], nesta: [23, 6.2], peverell: [1, 7.5], gordon: [22.5, 7], bet: [.5, 8], wilf: [20, 7], tam: [20.3, 7], halasz: [23, 7], joss: [20.5, 2.7], ragna: [20, 5], ida: [23.5, 7] };
+const BED = { dorrie: [20.5, 4], len: [8, 15.4], philpott: [.4, 7], nesta: [23, 6.2], peverell: [1, 7.5], gordon: [22.5, 7], bet: [.5, 8], wilf: [20, 7], tam: [20.3, 7], halasz: [23, 7], joss: [20.5, 2.7], ragna: [20, 5], ida: [23.5, 7], midge: [22.5, 6.5], quill: [22, 7], juno: [19.2, 7] };
 export const within = (h, [a, b]) => a < b ? h >= a && h < b : h >= a || h < b;
 const ad = s => ({ wait: 0, ...s });
 
@@ -170,7 +170,7 @@ export const minds = {
 
   // ---- jobs ------------------------------------------------------------------------
   work(p, h, add) {
-    const w = this, id = p.id;
+    const w = this, id = p.id; this.newWork(p, h, add);
     if (this.mayor === id && id !== 'gordon' && within(h, [10, 12])) add(34, 'mayoring', 'being mayor', () => w.mayoring(p));
     if (id === 'dorrie') { if (within(h, [4, 11])) add(46, 'bake', 'baking', () => w.bake(p)); if (within(h, [8, 9.5])) add(44, 'deliver', 'delivering the bread', () => w.round(p, 'a loaf', 'basket', 3)); if (within(h, [13, 16])) add(26, 'bake', 'baking', () => w.bake(p)); }
     if (id === 'len') {
@@ -188,7 +188,7 @@ export const minds = {
     if (id === 'joss') { if (within(h, [7, 18])) add(40, 'fish', 'fishing', () => w.fish(p)); if (within(h, [2.8, 4.3])) add(88, 'nightbake', 'letting himself in round the back', () => w.nightBake(p)); }
     if (id === 'ragna') { if (within(h, [6, 15])) add(42, 'chop', 'cutting wood', () => w.chop(p)); if (within(h, [12, 18])) add(32, 'logs', 'delivering logs', () => w.round(p, 'an armful of logs', 'logs', 2)); if (within(h, [17, 19]) && p.emptyDay !== this.day) add(56, 'logs13', 'leaving wood at the empty house', () => w.logs13(p)); if (within(h, [18.6, 20.4]) && p.lampDay !== this.day && !this.couples.includes('len|ragna')) add(62, 'leave', 'leaving something at the lamp', () => w.leaveGift(p, 'len')); }
     if (p.c.kid) {
-      if (within(h, [8, 19.8])) { const pal = this.people[id === 'wilf' ? 'tam' : 'wilf']; const free = !pal.asleep && !pal.chat && !pal.hidden;
+      if (within(h, [8, 19.8])) { const pals = ['tam', 'wilf', 'juno'].map(i => this.people[i]).filter(q => q !== p && q.c.kid && !q.hidden), pal = pals.length > 1 ? this.pick(pals) : pals[0] || p; const free = pal !== p && !pal.asleep && !pal.chat && !pal.hidden;
         if (free) add(38, 'play', 'up to something', () => w.play(p, pal)); if (!this.mild) add(26, 'snowball', 'choosing a target', () => w.snowball(p)); add(22, 'spy', 'spying', () => w.spy(p));
         if (id === 'wilf') add(18, 'museum', 'dusting the museum', () => w.indoors(p, 'pub', 'write', 20)); }
       if (id === 'tam' && this.wantsToWrite()) add(66, 'stamp', 'treading something into the snow', () => w.stamp(p));
@@ -242,7 +242,7 @@ export const minds = {
       const foe = this.rudeAbout(p); const k = this.pick(['green', 'board', 'tree', 'well', 'bench']); let x = 0, z = 0, ok = 0; for (let i = 0; i < 14 && !ok; i++) { x = SPOTS[k].x + (this.rng() - .5) * 3.4; z = SPOTS[k].z + (this.rng() - .5) * 2.6; ok = !isSolid(x, z) && dist(x, z, SPOTS.bench.x, SPOTS.bench.z) > .95 && !LAMPS.some(l => dist(l.x, l.z, x, z) < .5) && !this.snowmen.some(s => dist(s.x, s.z, x, z) < 1) && dist(x, z, POND.x, POND.z) > POND.r + .4 && !(Math.abs(x - GREEN.x) < 2.6 && Math.abs(z - GREEN.z) < 1.4); }
       if (!ok) return; const m = { x, z, g: 0, of: foe ? foe.id : null, t: this.abs, by: [p.id, q.id] }; this.start(q, 'play', 'helping', this.helpAt(q, x + .5, z + .2), 40); yield* this.to(p, x - .45, z + .2); this.snowmen.push(m); if (this.snowmen.length > 5) this.snowmen.shift();
       p.a = Math.PI / 2; yield { until: dt => { m.g = Math.min(1, m.g + dt / 40); return m.g >= 1; }, max: 60, anim: 'dig', label: 'building a snowman' };
-      if (foe) { this.fact('rudesnowman', { a: p.id, b: foe.id }, p); this.log(`Tam and Wilf have made a snowman of ${foe.c.short}. ${this.fresh1('snm', ['It is not flattering.', `They have got the chin exactly.`, 'It is leaning, and so, they say, does the original.', `${cap(foe.c.short)} has walked past it four times without mentioning it.`, 'It has been given a turnip, and nobody will say where.', 'It is the better listener, according to Tam.'])}`, 2, [p.id, foe.id]); } else this.fact('snowman', { a: p.id, b: q.id }, p); yield { wait: 8, anim: 'cheer' };
+      if (foe) { this.fact('rudesnowman', { a: p.id, b: foe.id }, p); this.log(`${cap(this.names([p, q].sort((a, b) => b.id === 'tam' ? 1 : a.id === 'tam' ? -1 : 0)))} have made a snowman of ${foe.c.short}. ${this.fresh1('snm', ['It is not flattering.', `They have got the chin exactly.`, 'It is leaning, and so, they say, does the original.', `${cap(foe.c.short)} has walked past it four times without mentioning it.`, 'It has been given a turnip, and nobody will say where.', 'It is the better listener, according to Tam.'])}`, 2, [p.id, foe.id]); } else this.fact('snowman', { a: p.id, b: q.id }, p); yield { wait: 8, anim: 'cheer' };
     } else if (what === 'chase') { this.start(q, 'play', 'running away', this.runAbout(q), 40); this.say(p, 'You\'re IT!', 2.5); yield* this.runAbout(p); }
     else { yield* this.talkTo(p, q, 'plot'); }
   },

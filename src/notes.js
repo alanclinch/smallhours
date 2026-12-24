@@ -33,6 +33,10 @@ export const NOTES = [
   ['summer', 'A light evening', 'Nobody went home, because nobody could tell that it was time to.', null],
   ['autumn', 'All of it orange', 'The trees round the edge had been waiting to do that for nine years.', null],
   ['around', 'All the way round', 'The hand came back to the snowflake. This time they knew that it would move on again.', null],
+  ['beekeeper', 'The room over the pub', 'Midge Fennimore took it for a week. Nobody has mentioned the week.', null],
+  ['school', 'Half past nine', 'There\'s a school now. It\'s in the council house. Gordon found out on the Monday.', null],
+  ['label', 'A label on a coat', 'Juno Peverell, who is six. Miss Peverell has moved the dangerous clocks up a shelf.', null],
+  ['door', 'The marks on the pub door', 'Bet does them in pencil, once a year. They only ever go up.', null],
 ];
 // The thirteenth. One piece from each of them.
 export const IDA = [
