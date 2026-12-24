@@ -3,6 +3,7 @@ import { B, GREEN, POND, dist, inView } from './world.js';
 import { CAST } from './people.js';
 import { THINGS } from './things.js';
 import { HIDES } from './favours.js';
+import { DOORS } from './chapter.js';
 import { medallion } from './paper.js';
 const $ = s => document.querySelector(s), cap = s => s[0].toUpperCase() + s.slice(1), up = i => !$(i).hidden;
 const HAND = '<i></i><svg viewBox="0 0 24 24"><path d="M9 11V3.700a1.700 1.700 0 0 1 3.400 0V9l5 1.100c1.300.3 2.100 1.300 2 2.600l-.4 4.300c-.2 2.700-2.200 4.500-4.900 4.500h-1.600c-1.700 0-3.100-.7-4.100-2.100L4.600 14.700c-.6-.9-.4-1.900.4-2.500.8-.5 1.700-.3 2.400.4z"/></svg>';
@@ -17,7 +18,7 @@ export class Guide {
     const a = this.app, s = this.s, I = a.intro, H = a.hands, b = document.body.classList, F = s.fav, C = s.riddle, calm = b.contains('calm'), T = calm ? 'Tap' : 'Click'; if (!a.started || a.ch.busy || up('#modal') || b.contains('toll') || $('#won').classList.contains('on') || $('#eyes').classList.contains('on')) return null;
     if (I.on) return null;
     if (s.question || a.tillH || b.contains('book') || a.ui.open === 'write') return null; if (a.ui.sel) { const q = a.ui.sel; if (this.sel !== q) { this.sel = q; this.selT = this.t; } if (this.t - this.selT < 14 || F && F.st === 'offer' && q.id === s.favDef.who) return null; } const G = !!s.flags.tools;
-    if (this.door() && !(F && F.st === 'on')) return { k: 'door', who: 'peverell', t: 'Go and see Miss Peverell.', sub: `${T} on the clock shop.`, at: { x: B.clocks.x, z: B.clocks.z, y: B.clocks.y + 1.2 }, wide: 1, btns: [['Go in', () => a.ch.enter()]] };
+    if (this.door() && !(F && F.st === 'on')) { const n = this.door(), D = DOORS[n], h = B[D.house]; return { k: 'door' + n, who: D.who, t: D.t + '.', sub: `${T} on ${D.on}.`, at: { x: h.x, z: h.z, y: h.y + 1.2 }, wide: 1, btns: [['Go in', () => a.ch.enter(n)]] }; }
     if (G && C && C.bell && !s.pieces && s.marks.length && !(F && F.st === 'on')) { const i = s.marks[0]; return { k: 'q' + i, who: i, t: `${cap(CAST[i].short)} knows something about the bell.`, sub: `${T} on ${CAST[i].them}, to hear what ${CAST[i].they}'s thinking.`, at: this.who(i), wide: 1 }; }
     if (!F) return null; const f = s.favDef, w = CAST[f.who]; if (F.st === 'offer') return G ? { k: F.id + '?', who: f.who, t: `${cap(w.short)} needs your help.`, sub: `${T} on ${w.them}.`, at: this.who(f.who), wide: 1 } : null;
     return G && this[F.id] ? this[F.id](F.v, s, a, H, calm, T) : this.stuck(F, f, s);
@@ -25,7 +26,7 @@ export class Guide {
   open(item, t, sub, k) { // whatever has to be pressed to get to something behind the hand button
     const b = document.body.classList, calm = b.contains('calm'); return calm && !b.contains('hand') ? { k: k + 1, t, sub: 'Press the hand.', at: '#d-hand', wide: 1 } : { k: k + 2, t, sub, at: item };
   }
-  door() { const f = this.s.flags; return this.app.started && !this.app.intro.on && !(f.ch && f.ch.done); } // the first chapter is still waiting
+  door() { return this.app.started && !this.app.intro.on && this.app.ch.due || 0; } // a chapter that's waiting to be played
   hide(v, s, a, H, calm, T) {
     if (!v.ready || !v.at) return null; const n = i => HIDES[v.at[i]].n; if (!v.got.includes('wilf')) return { k: 'wilf', t: `Wilf is behind ${n('wilf')}.`, sub: `${T} on him.`, at: this.who('wilf') };
     return inView(s.people.tam.x, s.people.tam.z, a.cam.position) ? { k: 'tam!', t: 'There she is!', sub: `${T} on Tam.`, at: this.who('tam') } : { k: 'tam', t: `Tam is behind ${n('tam')}.`, sub: calm ? 'Slide your finger sideways to turn the globe.' : 'Drag sideways to turn the globe.', at: { px: .5, py: .62 }, g: 'side' };

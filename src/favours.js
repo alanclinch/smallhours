@@ -64,7 +64,7 @@ export const FAVOURS = [
     shake(s, v, power) { if (v.shut) return; const b = B[v.at]; if (power < .45) { s.emit('favour', { st: 'step', say: 'The snow on the roof moved a bit. It wants a bigger shake than that.' }); return; } v.shut = s.abs; s.snow.bury(b.door.x, b.door.z, .8, .8); s.emit('slide', { b }); s.log(`The snow has come off the roof of ${b.name} in one go. There isn't a door any more. ${v.A} and ${v.b} are both on the inside of it.`, 3, [v.a, v.bi], b.door); s.later(5, v.a, 'Well. This is nice.'); s.later(13, v.bi, '...Have you got any biscuits?'); },
     say: v => v.shut ? 'They\'re in there now. Give them a minute' : null, hints: ['What happens to the snow on a roof when there\'s a really big upset?', 'A little shake won\'t do it. It gets bigger the longer you keep going.', 'Shake your phone hard, or rub the glass hard and fast from side to side, five or six times without stopping. If you\'ve got a Shake button, hold it down for a second or two.'],
     done: v => `${v.A} and ${v.b} were snowed in together, and came out friends. Neither will say what was said. There was a biscuit involved.` },
-  { id: 'brass', who: 'joss', title: 'Something in the pond', goal: 'Read what\'s under the ice', skip: s => s.notes.ida_brass || !s.people.ida.hidden,
+  { id: 'brass', who: 'joss', title: 'Something in the pond', goal: 'Read what\'s under the ice', later: s => !!s.flags.tools && !(s.flags.ch5 && s.flags.ch5.done), skip: s => s.notes.ida_brass || !s.people.ida.hidden,
     ask: 'There\'s a bit o\' brass at the bottom o\' t\' pond. Letters on it. N, O. Nine year I\'ve looked at that, and I can\'t see the rest for ice.',
     mind(s, v, p) { return { joss: 'It\'d take a thaw. I can\'t order a thaw. Somebody might.', gordon: 'Weather is not strictly a council matter. I have written to it.', ragna: 'Warm wind, thin ice. You can see all the way down. Do not stand on it.' }[p.id]; },
     keep(s) { if (s.notes.ida_brass) { s.say(s.people.joss, 'N, O, double T. ...That\'s not a word. That\'s a NAME.', 6); s.favDone(); } },
@@ -91,7 +91,7 @@ export const FAVOURS = [
     dial(s) { const h = s.hour; if (h >= 2.93 && h < 3.35) { s.say(s.people.peverell, 'It is going. After nine years. It is going, and it is RIGHT.', 7); s.emit('ticking'); s.favDone(); } else s.say(s.people.peverell, s.pick(['Nothing. Not a tick.', 'It has considered it, and no.', 'That is not when it stopped.']), 4); },
     say: (v, s) => `It's ${s.timeText()} now`, hints: ['Four people can each tell you something. Tap on Bet, Tam, Dorrie and the Canon.', 'After eleven, a long time after midnight, and before four. An odd number, but not one.', 'Drag the hands of the clock round to three in the morning.'],
     done: 'A clock in the back of the shop has started. It stopped at three in the morning, nine years ago, on the night of the first Upset.' },
-  { id: 'name', who: 'wilf', title: 'My friend at the empty house', goal: 'Call her by her whole name', skip: s => !s.people.ida.hidden,
+  { id: 'name', who: 'wilf', title: 'My friend at the empty house', goal: 'Call her by her whole name', later: s => !!s.flags.tools && !(s.flags.ch5 && s.flags.ch5.done), skip: s => !s.people.ida.hidden,
     ask: 'She\'d come out if somebody asked. But you\'ve got to ask her PROPERLY. Both names. In writing.',
     mind(s, v, p) { return { wilf: 'She\'s called Ida. I\'m not supposed to say she\'s called anything.', joss: 'N, O, double T. It\'s off somebody\'s door.', nesta: 'There\'s one in the dead-letter drawer that just says "Dear Ida".', peverell: 'I.N. I ought to know an I.N.' }[p.id]; },
     keep(s) { if (!s.people.ida.hidden && !s.meeting) s.favDone(); },
@@ -119,7 +119,7 @@ export const favours = {
     if (this.hush) return; const F = this.flags.fav || (this.flags.fav = { done: [], next: this.riddle ? this.riddle.t + 70 : this.abs + 25 });
     if (F.id && F.st === 'on') { const f = BY[F.id]; if (f.skip && f.skip(this) && !f.keep) return this.favDone(); if (f.keep && !this.fast) f.keep(this, F.v); return; } // nothing much happens to it while you're away
     if (F.id && this.people[BY[F.id].who].gone) { F.id = null; F.next = this.abs + 30; this.emit('favour', { st: 'off' }); }
-    if (F.id || this.abs < F.next || this.meeting) return; const f = FAVOURS.find(f => !F.done.includes(f.id) && !(F.skip || []).includes(f.id)); if (!f) return;
+    if (F.id || this.abs < F.next || this.meeting) return; const f = FAVOURS.find(f => !F.done.includes(f.id) && !(F.skip || []).includes(f.id) && !(f.later && f.later(this))); if (!f) return;
     if (f.skip && f.skip(this)) { (F.skip || (F.skip = [])).push(f.id); return; } const p = this.people[f.who]; if (p.asleep || p.gone || p.hidden || this.hour < 7.5 || this.hour > (this.flags.tools && F.done.length < 4 ? 23 : 21)) return; F.id = f.id; F.st = 'offer'; F.v = {}; F.heard = []; F.hint = 0; this.emit('favour', { st: 'offer' });
   },
   favOpen(id) { // somebody with a ! has been listened to
