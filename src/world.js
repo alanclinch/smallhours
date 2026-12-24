@@ -300,3 +300,15 @@ export function writePoints(text) { // the footsteps needed to write something o
   });
   return pts;
 }
+
+// ---- can you see them from there? For hide and seek --------------------------------------------
+const FIRS = [...TREES.filter(t => !t.k).map(t => [t.x, t.z, .62 * t.s, 2.1 * t.s]), [SPOTS.tree.x, SPOTS.tree.z - .6, 1, 3.2]];
+const inWay = (x, y, z) => {
+  for (const b of BUILDINGS) { const s = Math.sin(b.rot), c = Math.cos(b.rot), dx = x - b.x, dz = z - b.z, lx = Math.abs(dx * c - dz * s), lz = Math.abs(dx * s + dz * c), w = b.w / 2; if (lx < w && lz < b.d / 2 && y < b.y + b.h + .7 * (1 - lx / w)) return true; }
+  for (const [tx, tz, r, h] of FIRS) { const d = dist(x, z, tx, tz); if (d < r) { const k = y - terrain(tx, tz); if (k > .15 && k < h && d < r * (1 - k / h)) return true; } }
+  const b = SPOTS.board; if (Math.abs(x - b.x) < .47 && Math.abs(z - b.z + .55) < .06) { const k = y - terrain(b.x, b.z - .55); if (k > .48 && k < 1.12) return true; }
+  return dist(x, z, SPOTS.well.x, SPOTS.well.z - .55) < .34 && y - terrain(SPOTS.well.x, SPOTS.well.z - .55) < .38;
+};
+export const inView = (x, z, cam) => { // any bit of a child: boots, middle, hat, or either side
+  const y0 = terrain(x, z); for (const [h, k] of [[.15, 0], [.4, 0], [.62, 0], [.35, .17], [.35, -.17]]) { const D = Math.hypot(cam.x - x, cam.z - z) || 1, px = x + (cam.z - z) / D * k, pz = z - (cam.x - x) / D * k, L = Math.hypot(D, cam.y - y0 - h); let ok = true; for (let s = .12; s < L && ok; s += .07) if (inWay(px + (cam.x - px) * s / L, y0 + h + (cam.y - y0 - h) * s / L, pz + (cam.z - pz) * s / L)) ok = false; if (ok) return true; } return false;
+};

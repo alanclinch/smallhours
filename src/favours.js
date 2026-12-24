@@ -1,11 +1,19 @@
 // Things they need a hand with. One at a time, in order, for as long as it takes. Nobody minds if you never do.
 // Each one can be worked out from what people are thinking and what you can already do to the sky.
-import { B, BUILDINGS, LAMPS, POND, dist, isSolid } from './world.js';
+import { B, BUILDINGS, LAMPS, POND, SPOTS, dist, isSolid, inView } from './world.js';
 import { THINGS } from './things.js';
 import { cap } from './sim.js';
 
 const OWNER = { bakery: 'dorrie', clocks: 'peverell', post: 'nesta', hall: 'gordon', surgery: 'halasz', chapel: 'philpott', lamps: 'len', cabin: 'ragna', hut: 'joss' };
-const UNDER = { bakery: 'There\'s a child under my flour table. It thinks I think it\'s a sack.', clocks: 'Something in the back of the shop is breathing slightly out of time.', post: 'One of my mailbags has got boots on. I\'ve said nothing.', hall: 'I have been asked not to look in the cupboard, and I am not looking in it very loudly.', surgery: 'My coat stand has a cough. I have offered it a lozenge.', chapel: 'The pulpit giggled. I have been preaching for thirty years and that is the first time.', lamps: 'I left one pair of boots by the fire. There\'s two now.', cabin: 'There is a small person in my woodpile. I am stacking round it.', hut: 'I\'ve a net wi\' a hat on. I\'ll not ask.' };
+// Where Tam and Wilf hide: out of doors, on the far side of something, so that you have to go round it. c is what's in the way, and how wide it is.
+const HIDES = {
+  board: { x: SPOTS.board.x, z: SPOTS.board.z - .95, n: 'the noticeboard', w: 'bet', t: 'The noticeboard\'s got boots on.' },
+  well: { x: SPOTS.well.x, z: SPOTS.well.z - 1.12, n: 'the well', w: 'gordon', t: 'I went to draw some water and the well said "shh".' },
+  tree: { x: 1, z: -2.45, n: 'the big tree', w: 'halasz', t: 'The big tree sneezed. It is the wrong season for it.' },
+  fir: { x: -4.13, z: 5.12, n: 'the tall tree at the edge of the wood', w: 'len', t: 'There\'s a tree by the end of the wood, just past my lamp, that keeps giggling.' },
+  empty: { x: 1.9, z: 7.35, n: 'the empty house', w: 'nesta', t: 'There\'s small footprints going round the empty house. Proper ones, with a child on the end.' },
+  clocks: { x: 4.7, z: -8.35, n: 'the clock shop', w: 'peverell', t: 'Something round the back of the shop is breathing slightly out of time.' },
+};
 export const RING = [0, 1, 8, 10, 7]; // the five lamps round the middle, in order
 const POSTED = [['small', 'It\'s small, and it rattles as if it\'s meant to', 'wilf'], ['fishy', 'It smells of fish', 'philpott'], ['warm', 'It\'s warm, and nobody knows why', 'ragna']];
 const flip = (on, k) => { for (const j of [k, (k + 1) % 5, (k + 4) % 5]) on[j] = on[j] ? 0 : 1; };
@@ -14,11 +22,17 @@ const press = (s, v) => { for (let i = 0; i < 5; i++) s.lamps[RING[i]] = !!v.on[
 export const FAVOURS = [
   { id: 'hide', who: 'tam', title: 'Hide and seek', goal: 'Find Tam and Wilf',
     ask: 'We\'re playing hide and seek and you\'re IT. No looking. You\'re looking. Right, GO!',
-    start(s, v) { const l = Object.keys(OWNER).filter(b => !['hall', 'lamps'].includes(b)); const a = s.pick(l), b = s.pick(l.filter(x => x !== a)); v.in = { tam: a, wilf: b }; v.got = []; },
-    keep(s, v) { if (!v.ready) { if (s.abs - s.fav.at < 45) return; v.ready = 1; } for (const i of ['tam', 'wilf']) if (!v.got.includes(i)) { const p = s.people[i]; if (!(p.act && p.act.name === 'favour')) { const b = B[v.in[i]], q = b.slots[i === 'tam' ? 0 : 1]; s.pin(i, 'hiding'); p.inside = b.id; p.x = q.x; p.z = q.z; p.a = b.rot; } } },
-    mind(s, v, p) { for (const i of ['tam', 'wilf']) if (!v.got.includes(i) && OWNER[v.in[i]] === p.id) return UNDER[v.in[i]]; return { bet: 'I\'ve been told to say I haven\'t seen them. I haven\'t seen them.', gordon: 'I looked behind the curtain. It was a formality. I like to be asked.' }[p.id]; },
-    look(s, v, kind, id) { if (kind === 'person' && v.in[id] && !v.got.includes(id)) return 'no'; if (kind === 'house') for (const i of ['tam', 'wilf']) if (v.in[i] === id && !v.got.includes(i)) { v.got.push(i); const p = s.people[i]; s.say(p, i === 'tam' ? 'You took the ROOF off! That\'s CHEATING! Do it again!' : 'Found me. I knew you would. I wasn\'t even worried.', 5); s.redo(p); if (v.got.length > 1) s.favDone(); else s.emit('favour', { st: 'step', say: i === 'tam' ? 'That\'s Tam. One to go.' : 'That\'s Wilf. One to go.' }); } },
-    say: v => `${v.got.length} of 2 found`, hints: ['They\'re indoors. Tap on a house and the roof comes off.', 'You could try every house. Or tap on the grown-ups, because one or two of them have noticed something.', (s, v) => { const i = ['tam', 'wilf'].find(i => !v.got.includes(i)); return `${cap(s.people[i].c.short)} is in ${B[v.in[i]].name}.`; }],
+    start(s, v) { v.at = { tam: s.pick(['tree', 'empty', 'clocks']), wilf: s.pick(['board', 'well', 'fir']) }; v.got = v.got || []; },
+    keep(s, v) {
+      if (!v.at) { this.start(s, v); delete v.in; } if (!v.ready) { if (s.abs - s.fav.at < 45) return; v.ready = 1; } v.t = (v.t || 0) + 1;
+      for (const i of ['tam', 'wilf']) if (!v.got.includes(i)) { const p = s.people[i], q = HIDES[v.at[i]]; if (p.tum) continue; if (!(p.act && p.act.name === 'favour') || p.inside || dist(p.x, p.z, q.x, q.z) > .3) { s.pin(i, 'hiding', 'look'); p.inside = null; p.x = q.x; p.z = q.z; p.a = 0; } if (v.t > 110 && (v.t + (i === 'tam' ? 0 : 14)) % 28 === 0) s.say(p, s.pick(['Hee hee.', '*snort*', 'Shh!', 'Hee.']), 3); }
+    },
+    mind(s, v, p) { if (v.at) for (const i of ['tam', 'wilf']) if (!v.got.includes(i) && HIDES[v.at[i]].w === p.id) return HIDES[v.at[i]].t; return { ragna: 'I saw which way they went. I\'m not a snitch.', joss: 'They\'ll be outside somewhere. Nobody\'d have \'em in, not wi\' them boots.' }[p.id]; },
+    look(s, v, kind, id, cam) {
+      if (kind !== 'person' || !v.at || !v.at[id] || v.got.includes(id)) return null; if (!v.ready) return 'no'; const q = HIDES[v.at[id]]; if (cam && !inView(q.x, q.z, cam)) return 'behind';
+      v.got.push(id); const p = s.people[id]; s.redo(p); s.say(p, id === 'tam' ? 'You went ROUND! That\'s CHEATING! Do it again!' : 'Found me. I knew you would. I wasn\'t even worried.', 5); if (v.got.length > 1) s.favDone(); else s.emit('favour', { st: 'step', say: id === 'tam' ? 'That\'s Tam. One to go.' : 'That\'s Wilf. One to go.' }); return 'found';
+    },
+    say: v => `${v.got.length} of 2 found. Look behind things`, hints: ['They\'re outdoors, on the far side of something. Turn the globe and look round the back.', 'Get in close, and go round things that are big enough to hide a child: a tree, a house, the noticeboard. When you see one of them, tap on them.', (s, v) => { const l = ['tam', 'wilf'].filter(i => !v.got.includes(i)); return v.at ? l.map(i => `${cap(s.people[i].c.short)} is behind ${HIDES[v.at[i]].n}.`).join(' ') : 'Wait until they\'ve hidden.'; }],
     done: 'You found them both. Tam says it doesn\'t count, and could you do it again tomorrow.' },
   { id: 'specs', who: 'halasz', title: 'The Doctor\'s spectacles', goal: 'Find his spectacles in the snow',
     ask: 'I have put down my spectacles, and to find them I would need my spectacles. It was dusk. They catch the light, when a lamp is lit.',
@@ -98,7 +112,7 @@ export const favours = {
   get favDef() { const F = this.fav; return F ? BY[F.id] : null; },
   get flagsUp() { const F = this.flags.fav; return F ? F.done.length + (this.flags.kite === 'fly' ? 1 : 0) : this.flags.kite === 'fly' ? 1 : 0; },
   favText(k) { const F = this.fav; return F ? val(BY[F.id][k], F.v, this) : null; },
-  pin(i, label) { const p = this.people[i]; if (p.chat) this.endChat(p.chat); p.asleep = false; p.goals = []; this.start(p, 'favour', label, (function* () { while (true) yield { wait: 9, anim: 'idle' }; })(), 260); return p; },
+  pin(i, label, anim = 'idle') { const p = this.people[i]; if (p.chat) this.endChat(p.chat); p.asleep = false; p.goals = []; this.start(p, 'favour', label, (function* () { while (true) yield { wait: 9, anim }; })(), 260); return p; },
   later(m, i, t) { (this.laterQ || (this.laterQ = [])).push([this.abs + m, i, t]); },
   favTick() { // each village minute
     if (this.laterQ && this.laterQ.length) { const q = this.laterQ.filter(l => l[0] <= this.abs); this.laterQ = this.laterQ.filter(l => l[0] > this.abs); for (const [, i, t] of q) if (!this.people[i].tum) this.say(this.people[i], t, 5); }
