@@ -26,9 +26,13 @@ export const NOTES = [
   ['name', 'They know your name', 'They\'ve been practising it.', 'They would like to know what to call you.'],
   ['sorry', 'You said sorry', 'There is a bun on the step for you.', 'Nobody has ever apologised for the Upsets.'],
   ['mail', 'A letter from Nesta', 'She throws them straight up, and they don\'t come down.', 'The postmistress reads everybody\'s letters, and has never had one.'],
+  ['spring', 'What was under the snow', 'Grass. It had been there all along.', 'There\'s a clock in the clock shop with no numbers on it.'],
   ['bang', 'Len\'s box', 'Nobody knew what was in it. It turned out to be the sky, but in colours.', 'Len has a box that he has never opened. Somebody would have to ask for it by name.'],
   ['parcel', 'Something with your name on', 'They had a meeting about it. Nobody was against.', 'Come back on the day itself, or a bit after.'],
   ['xmas', 'Happy Christmas', 'They wrote it out in full and everybody helped to tread it.', 'It is a certain time of year, out there as well as in here.'],
+  ['summer', 'A light evening', 'Nobody went home, because nobody could tell that it was time to.', null],
+  ['autumn', 'All of it orange', 'The trees round the edge had been waiting to do that for nine years.', null],
+  ['around', 'All the way round', 'The hand came back to the snowflake. This time they knew that it would move on again.', null],
 ];
 // The thirteenth. One piece from each of them.
 export const IDA = [

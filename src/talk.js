@@ -3,6 +3,7 @@ import { VOICE } from './voice.js';
 import { KINDS } from './facts.js';
 import { THINGS } from './things.js';
 import { SCENES, THAW, COURT } from './scenes.js';
+import { COLD } from './seasons.js';
 import { SPARKS } from './people.js';
 import { B, dist } from './world.js';
 import { cap } from './sim.js';
@@ -97,10 +98,11 @@ export const talk = {
     if (hot && this.chance(.4)) { A(V(a, 'upset')); Bq(V(b, 'theory')); return L; }
     if (this.chance(.4)) { const t = this.taleTalk(a, b); if (t) return t; }
     if (news && this.chance(.72)) return this.gossip(a, b, news);
-    const sc = SCENES.map((s, i) => ({ s, i })).filter(({ s, i }) => ((s[0] === a.id && s[1] === b.id) || (s[0] === b.id && s[1] === a.id)) && this.abs - ((this.flags.sc || (this.flags.sc = {}))[i] || -1e9) > 5000);
+    const sc = SCENES.map((s, i) => ({ s, i })).filter(({ s, i }) => ((s[0] === a.id && s[1] === b.id) || (s[0] === b.id && s[1] === a.id)) && this.abs - ((this.flags.sc || (this.flags.sc = {}))[i] || -1e9) > 5000 && !(this.mild && s[3].some(t => COLD.test(t))));
     if (sc.length && this.chance(.6)) { const { s, i } = this.pick(sc); this.flags.sc[i] = this.abs; const pa = s[0] === a.id ? a : b, pb = pa === a ? b : a; s[3].forEach((t, k) => L.push({ who: k % 2 ? pb.id : pa.id, text: t })); L[L.length - 1].fx = () => { this.feel(a.id, b.id, 3, 'a good talk'); this.feel(b.id, a.id, 3, 'a good talk'); if (SPARKS.some(z => z.includes(a.id) && z.includes(b.id))) this.court(a.id, b.id, 5); }; return L; }
     if (SPARKS.some(s => s.includes(a.id) && s.includes(b.id)) && this.chance(.45) && VOICE[a.id].love.length) return this.courtScene(a, b, 5);
     const fx = this.objects.filter(o => o.st === 'placed'); if (fx.length && this.chance(.3)) { const o = this.pick(fx), idea = THINGS[o.type].ideas[o.idea]; if (idea && o.owner !== b.id) { A(o.owner === a.id ? idea[4] : idea[6]); Bq(this.pick([V(b, 'doubt'), V(b, 'pleased'), V(b, 'small')])); return L; } }
+    if (this.mild && this.chance(.45)) { A(V(a, 'hello')); Bq(this.seaSays(b) || V(b, 'small')); if (this.chance(.5)) A(this.seaSays(a) || V(a, 'small')); return L; }
     A(V(a, 'hello')); Bq(this.chance(.35) && this.weather.kind === 'snow' ? V(b, 'snow') : V(b, this.chance(.4) ? 'hello' : 'small')); if (this.chance(.6)) A(V(a, 'small')); return L;
   },
   clearAir(a, b) { for (const [x, y] of [[a, b], [b, a]]) { const r = this.rel(x, y); r.why = r.why.filter(w => w.d > 0); } },
@@ -155,6 +157,7 @@ export const talk = {
     if (p.act && p.act.name.startsWith('goal:')) { const k = p.act.name.slice(5); const t = { confront: 'I know what I\'m going to say. I\'ve been saying it to the wall.', apologise: 'Just say sorry. It\'s one word. It\'s a very big word.', row: 'I\'ve thought of eleven things to say, and they\'re all true.', gift: 'I hope it\'s the right thing. It\'s wrapped now. It\'ll have to be.', steal: 'If anyone asks, I\'m sleepwalking.', prank: 'This is beneath me. I\'m going to do it very well.', inspect: 'What in the world IS that?', snowball: 'Pack it tight. Aim for the hat.', hat: 'This hat smells of somebody else\'s opinions.', court: 'I\'ll just say hello. People say hello. It\'s legal.', comfort: 'I don\'t need to say anything clever. I only need to be there.', fetch: 'If I don\'t have it, somebody silly will.' }[k]; if (t) add(3, () => t); }
     if (p.hat && p.hat !== p.id) add(1.6, () => `I'm in ${this.people[p.hat].c.short}'s hat. I keep having ${this.people[p.hat].c.their} ideas.`);
     if (p.energy < .2) add(1.5, () => V('tired')); if (p.food < .3) add(1.4, () => V('hungry')); if (p.mood < -.2) add(1.8, () => V('sad')); if (p.mood > .4) add(1.3, () => V('happy')); if (p.ill > .1) add(2, () => 'My nose has stopped being on my side.');
+    if (this.mild) add(2.2, () => this.seaSays(p) || V('thought'));
     if (this.bedtime(p) && p.energy > .8) add(2, () => 'I\'m sure I\'ve only just got up. The clock and I have fallen out.');
     const rels = Object.keys(p.rel).filter(i => !this.people[i].hidden); const low = rels.filter(i => p.rel[i].v < -25), hi = rels.filter(i => p.rel[i].v > 50);
     if (low.length) add(1.1, () => { const i = this.pick(low), w = why(i, -1); return w ? `I haven't forgotten ${w}. ${cap(this.people[i].c.short)} might have. I haven't.` : `${cap(this.people[i].c.short)}. Hmph.`; }); if (hi.length) add(.8, () => { const i = this.pick(hi), w = why(i, 1); return w ? `${cap(this.people[i].c.short)}'s all right, you know. It's ${w}.`.replace("It's she", 'She').replace("It's he ", 'He ') : `I hope ${this.people[i].c.short}'s keeping warm.`; });

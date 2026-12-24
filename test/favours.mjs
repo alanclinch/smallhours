@@ -15,6 +15,7 @@ const solve = {
   brass() { s.setWeather('thaw', 700, true); run(200, () => s.thin > .8); ok('thin', s.thin > .8); s.notice('ida_brass'); run(5); },
   clock() { for (const p of s.all) if (!p.asleep) s.thought(p); goto(1); s.favCall('dial'); run(5); ok('not one', !!s.fav); goto(3); run(5); ok('not by waiting', !!s.fav); s.favCall('dial'); },
   name() { goto(11); run(20); s.drop('note', 0, 2, 'Dear Ida Nott, please come out'); run(1500, () => !s.fav); },
+  year() { goto(9); s.shake(.8, 1, 0); run(5); s.setWeather('thaw', 700, true); run(5); goto(12); s.favCall('dial'); run(5); s.setWeather('gale', 700, true); ok('spring', s.season === 'spring'); },
 };
 for (const f of FAVOURS) { console.log('=====', f.id); const got = run(2600, () => s.fav && s.fav.st === 'offer'); ok('offered', got && s.fav.id === f.id); if (!got || s.fav.id !== f.id) { console.log(s.flags.fav, s.timeText()); break; } again(); ok('opens', s.favOpen(f.who)); s.talk = 1; try { solve[f.id](); } catch (e) { bad++; console.log('CRASH', e.stack.slice(0, 500)); } run(4); s.talk = 0; ok('done', s.flags.fav.done.includes(f.id)); if (!s.flags.fav.done.includes(f.id)) s.favDone(); }
 ok('last one is the last', say.filter(d => d.last).length === 1); console.log(bad ? bad + ' problems' : 'all good', 'day', s.day, 'flags', s.flagsUp);

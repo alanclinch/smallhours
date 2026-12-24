@@ -1,5 +1,5 @@
 // The village itself. No drawing in here: this runs just as well with nobody looking.
-import { mulberry, Snow, B, BUILDINGS, SPOTS, LAMPS, POND, R, N, clamp, dist, findPath, isSolid, terrain } from './world.js';
+import { mulberry, Snow, B, BUILDINGS, SPOTS, LAMPS, POND, R, N, clamp, dist, findPath, isSolid, setWater, terrain } from './world.js';
 import { CAST, IDS, TWELVE, TIES, SPARKS } from './people.js';
 import { KINDS } from './facts.js';
 import { minds } from './minds.js';
@@ -12,6 +12,7 @@ import { visits, dress } from './visits.js';
 import { riddle } from './case.js';
 import { favours } from './favours.js';
 import { letters } from './letters.js';
+import { seasons, COLD } from './seasons.js';
 
 export const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 export const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -42,7 +43,7 @@ export class Sim {
     this.cat = { x: 3.9, z: -4.9, a: 0, st: 'sleep', t: 60 };
     this.ghost = null; this.question = null;
     this.you = { taps: 0, shakes: 0, drops: 0, notes: [], aware: 0, name: '', answers: [], sessions: [], dials: 0 };
-    this.drawerSeed = 1;
+    this.drawerSeed = 1; setWater(false);
   }
   makePerson(id) {
     const c = CAST[id], b = B[c.home];
@@ -60,14 +61,14 @@ export class Sim {
     if (m < 8) return h === 0 ? 'midnight' : h === 12 ? 'noon' : names[h % 12] + " o'clock"; if (m < 23) return 'quarter past ' + names[h % 12];
     if (m < 38) return 'half past ' + names[h % 12]; if (m < 53) return 'quarter to ' + names[(h + 1) % 12]; return 'nearly ' + ((h + 1) % 24 === 0 ? 'midnight' : (h + 1) === 12 ? 'noon' : names[(h + 1) % 12]);
   }
-  get dark() { const h = this.hour; return h < 7.2 || h > 16.4; }
+  get dark() { const h = this.sunHour; return h < 7.2 || h > 16.4; }
   // ---- helpers --------------------------------------------------------------
   on(f) { this.listeners.push(f); }
   emit(type, d = {}) { for (const f of this.listeners) f(type, d); }
   pick(arr) { return arr[Math.floor(this.rng() * arr.length)]; }
   chance(p) { return this.rng() < p; }
   fresh1(key, arr) { // pick, without repeating the last few
-    if (!arr || !arr.length) return ''; this.used = this.used || {}; const u = this.used[key] = this.used[key] || [];
+    if (!arr || !arr.length) return ''; if (this.mild && typeof arr[0] === 'string') { const m = arr.filter(t => !COLD.test(t)); if (m.length > 1) arr = m; } this.used = this.used || {}; const u = this.used[key] = this.used[key] || [];
     let i, n = 0; do i = Math.floor(this.rng() * arr.length); while (u.includes(i) && n++ < 12);
     u.push(i); if (u.length > Math.min(arr.length - 1, 5)) u.shift(); return arr[i];
   }
@@ -90,6 +91,7 @@ export class Sim {
       : [`${A} and ${b} were seen sharing a flask.`, `${A} and ${b} have a joke now. Nobody else gets it.`, `${A} has stopped knocking before going in to see ${b}.`, `${A} and ${b} waved to each other this morning from quite far away, for quite a long time.`, `${A} asked where ${b} was, and then pretended not to have.`, `${A} and ${b} stood and said nothing for ten minutes, very comfortably.`]);
   }
   log(txt, w = 1, who = [], pos) { // w: 1 passing, 2 worth a look, 3 news, 4 history
+    if (this.mild) txt = this.fell(txt);
     const p = pos || (who[0] && this.people[who[0]]); const e = { t: this.abs, day: this.day, c: this.clock, txt, w, who, x: p ? p.x : 0, z: p ? p.z : 0 };
     this.chron.push(e); if (this.chron.length > 500) this.chron.splice(0, 100); this.emit('log', e);
   }
@@ -144,7 +146,7 @@ export class Sim {
     for (const p of this.all) this.body(p);
     if (c % 2 === 0) this.meetings2();
     if (this.slideAt && this.abs > this.slideAt) { this.slideAt = 0; this.roofSlide(); }
-    this.favTick(); if (c % 5 === 0) { this.arcTick(); this.taleTick(); this.goalTick(); this.visitTick(); this.riddleTick(); this.penTick(); }
+    this.favTick(); if (c % 5 === 0) { this.arcTick(); this.taleTick(); this.goalTick(); this.visitTick(); this.riddleTick(); this.penTick(); this.seaTick(); }
   }
   onHour(h) {
     const n = h === 0 ? 13 : h > 12 ? h - 12 : h; this.emit('bell', { n, h });
@@ -159,20 +161,20 @@ export class Sim {
   weatherTick() {
     if (this.iceN && this.abs - this.iceAt > 2600) this.iceN = 0;
     const w = this.weather;
-    if (this.abs > w.until) { const k = this.pick(['still', 'still', 'snow', 'snow', 'stars', 'fog', 'gale', 'thaw']); this.setWeather(k, 300 + this.rng() * 500, false); }
+    if (this.abs > w.until) { const k = this.pick(this.mild ? ['still', 'still', 'still', 'rain', 'rain', 'stars', 'fog', 'gale'] : ['still', 'still', 'snow', 'snow', 'stars', 'fog', 'gale', 'thaw']); this.setWeather(k, 300 + this.rng() * 500, false); }
     if (w.kind === 'snow') this.snow.add(.00028);
     if (w.kind === 'thaw') this.snow.add(-.00055);
     if (w.kind === 'gale' && this.chance(.012)) { const p = this.pick(this.all.filter(p => !p.inside)) ; if (p && p.hat && !p.tum) { this.emit('hatoff', { p }); this.say(p, this.pick(['My hat!', 'Come back here!', 'That was my good hat!']), 4); } }
-    this.thin = w.kind === 'thaw' ? Math.min(1, (this.thin || 0) + .006) : Math.max(0, (this.thin || 0) - .01);
+    this.thin = this.mild || w.kind === 'thaw' ? Math.min(1, (this.thin || 0) + .006) : Math.max(0, (this.thin || 0) - .01);
   }
   setWeather(kind, mins, byYou) {
-    const was = this.weather.kind; this.weather = { kind, until: this.abs + mins, byYou };
+    const was = this.weather.kind; if (byYou) this.favCall('sky', kind); this.weather = { kind, until: this.abs + mins, byYou };
     if (was !== kind) { this.emit('weather', { kind }); if (byYou) this.you.weathers = (this.you.weathers || 0) + 1;
-      const t = { snow: 'It has started to snow, from a clear sky, as it does.', fog: 'Fog. Nobody can see who anybody is.', thaw: 'A thaw. The roofs are dripping and the pond is thinking about it.', gale: 'A gale has got up. Hold on to hats.', stars: 'It is very clear and very cold. You can see everything.', still: 'The weather has gone quiet.' };
+      const t = { snow: 'It has started to snow, from a clear sky, as it does.', fog: 'Fog. Nobody can see who anybody is.', thaw: 'A thaw. The roofs are dripping and the pond is thinking about it.', gale: 'A gale has got up. Hold on to hats.', stars: this.mild ? 'It is very clear. You can see everything.' : 'It is very clear and very cold. You can see everything.', still: 'The weather has gone quiet.', rain: this.fresh1('rain', ['It\'s raining. The Doctor says that it\'s snow which has given up.', 'Rain. Everybody has gone out to stand in it.', 'Rain, and one umbrella between the whole village.']) };
       this.log(t[kind], 1, [], { x: 0, z: 0 }); }
   }
   body(p) { // one minute of being alive
-    const out = !p.inside, cold = out ? (.0016 + (this.weather.kind === 'gale' ? .0012 : 0) + (this.weather.kind === 'thaw' ? -.0008 : 0)) : -.02;
+    const out = !p.inside, cold = out ? (.0016 + (this.weather.kind === 'gale' ? .0012 : 0) + (this.mild ? -.0014 : this.weather.kind === 'thaw' ? -.0008 : 0)) : -.02;
     p.warm = clamp(p.warm - cold, 0, 1);
     if (p.asleep) { p.energy = Math.min(1, p.energy + .0021); p.food = Math.max(0, p.food - .0004); p.rested = p.energy > .99 ? (p.rested || 0) + 1 : 0; if ((p.energy > .97 && !this.bedtime(p)) || p.rested > 200) this.wake(p); }
     else { p.energy = Math.max(0, p.energy - .00092); p.food = Math.max(0, p.food - .0013); }
@@ -229,18 +231,18 @@ export class Sim {
     this.snow.press(p.x + Math.cos(p.a) * s, p.z - Math.sin(p.a) * s, .2, p.ghostly ? .3 : .42);
     if (!this.fast) this.emit('step', { p });
     const pd = dist(p.x, p.z, POND.x, POND.z);
-    if (pd < POND.r - .25 && !p.skating) {
+    if (pd < POND.r - .25 && !p.skating && !this.mild) {
       if (this.thin > .75 && this.chance(.02) && p.id !== 'joss' && !p.ghostly && (this.iceN || 0) < 1) this.throughIce(p);
       else if (this.chance(.006)) { p.tum = { slip: 1, t: 0, y: 0, vx: 0, vy: .6, vz: 0, spin: 0, ph: 'air' }; this.fact('fell', { a: p.id }, p); this.redo2(p); }
     }
   }
   redo2(p) { if (p.act) this.stop(p); }
-  say(p, text, secs = 3, o = {}) { if (p.gone || (this.hush && !o.over)) return; p.say = { text, until: this.abs + secs * 2.5, ...o }; this.emit('say', { p, text }); }
+  say(p, text, secs = 3, o = {}) { if (p.gone || (this.hush && !o.over)) return; if (this.mild) text = this.fell(text); p.say = { text, until: this.abs + secs * 2.5, ...o }; this.emit('say', { p, text }); }
 
   // ---- being shaken -----------------------------------------------------------
   shake(power, dx = 1, dz = 0) { // power 0..1
     if (power < .12) return; this.you.shakes++; this.you.aware += 1.5; this.lastUpset = this.abs;
-    const big = power > .45; this.snow.settleDrift(dx, dz); this.snow.lift(Math.min(.93, .25 + power * .75));
+    const big = power > .45; this.snow.settleDrift(dx, dz); this.snow.lift(Math.min(.93, .25 + power * .75)); if (this.mild) this.snow.air += .05 + power * .13;
     this.lamps = this.lamps.map(l => l && !this.chance(power * 1.1));
     this.dropQuestion();
     for (const p of this.all) {
@@ -262,7 +264,7 @@ export class Sim {
   roofSlide() { // what went up on the roofs comes down in front of the door, given company worth trapping
     const foes = b => { const w = this.all.filter(p => p.inside === b.id); return w.length < 2 || w.every(p => p.c.home === b.id || p.asleep) ? 0 : w.some(p => w.some(q => q !== p && this.like(p.id, q.id) < -28)) ? 3 : 1; };
     const l = BUILDINGS.filter(b => foes(b) && !this.sealed(b.id)).sort((a, b) => foes(b) - foes(a)); const b = l[0]; if (!b || !(foes(b) > 1 || this.chance(.3))) return;
-    this.snow.bury(b.door.x, b.door.z, .75, .62); this.emit('slide', { b }); this.log(`The snow has slid off the roof of ${b.name}, all in one go, and now there isn't a door. ${cap(this.names(this.all.filter(p => p.inside === b.id)))} ${this.pick(['will just have to talk to each other', 'can be heard not discussing it', 'have half a loaf between them'])}.`, 3, [], b.door);
+    this.snow.bury(b.door.x, b.door.z, .75, .62); this.emit('slide', { b }); this.log(`${this.mild ? 'Everything' : 'The snow'} has slid off the roof of ${b.name}, all in one go, and now there isn't a door. ${cap(this.names(this.all.filter(p => p.inside === b.id)))} ${this.pick(['will just have to talk to each other', 'can be heard not discussing it', 'have half a loaf between them'])}.`, 3, [], b.door);
     for (const p of this.all) if (p.inside === b.id && !p.asleep) { p.act && p.act.name === 'shelter' ? 0 : this.redo(p); }
   }
   dropQuestion() { if (!this.question) return; if (this.flags.q) delete this.flags.q[this.question.id]; this.question = null; this.emit('question', null); } // not answered, so it may be asked again
@@ -310,8 +312,8 @@ export class Sim {
     if (this.flags.guest) dress(this.flags.guest.w, this.flags.guest.from); this.people = {}; for (const id of IDS) { this.people[id] = Object.assign(this.makePerson(id), s.people[id] || {}); if (!this.people[id].asleep) this.people[id].asleep = false; }
     for (const o of this.objects) if (o.fall > 0) o.fall = .01; for (const o of this.objects) if (o.st === 'moving') o.st = 'lying';
     if (s.asking && this.flags.q) delete this.flags.q[s.asking];
-    this.ghost = null; this.question = null; this.meeting = null; this.lastHour = Math.floor(this.hour); this.savedAt = s.saved;
+    this.ghost = null; this.question = null; this.tide(); this.meeting = null; this.lastHour = Math.floor(this.hour); this.savedAt = s.saved;
   }
 }
 Object.assign(Sim.prototype, minds, talk, arcs, press, parcels);
-for (const m of [serial, visits, riddle, favours, letters]) Object.defineProperties(Sim.prototype, Object.getOwnPropertyDescriptors(m));
+for (const m of [serial, visits, riddle, favours, letters, seasons]) Object.defineProperties(Sim.prototype, Object.getOwnPropertyDescriptors(m));

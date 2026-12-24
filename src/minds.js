@@ -30,7 +30,7 @@ export const minds = {
       }
     }
     if (p.blown && this.abs < p.blown.t) { const b = p.blown.b; add(100, 'shelter', 'running for the nearest door', () => this.shelter(p, b)); }
-    if (this.thin > .45 && !p.c.shy && h > 8 && h < 18 && ['tam', 'wilf', 'gordon', 'philpott', 'bet'].includes(p.id) && !p.cool['ice' + this.day]) add(p.c.kid ? 52 : 40, 'onice', 'out on the ice, in a thaw', () => this.onIce(p));
+    if (this.thin > .45 && !this.mild && !p.c.shy && h > 8 && h < 18 && ['tam', 'wilf', 'gordon', 'philpott', 'bet'].includes(p.id) && !p.cool['ice' + this.day]) add(p.c.kid ? 52 : 40, 'onice', 'out on the ice, in a thaw', () => this.onIce(p));
     const m = this.meeting; if (m && !p.inwater && (!bed || m.type === 'ida') && !(p.c.kid && h > 21 && m.type !== 'ida')) add(m.type === 'ida' ? 140 : 96, 'meeting', 'at the meeting', () => this.attend(p));
     if (p.warm < .28 && !p.inside) add(82 - p.warm * 60, 'warmup', 'getting warm', () => this.warmUp(p));
     if (p.ill > .15) add(74, 'sleep', 'in bed with a cold', () => this.sleep(p, true));
@@ -49,7 +49,7 @@ export const minds = {
       if (h > 7.5 && h < 21) {
         add(18 + t.nosy * 6, 'stroll', 'out for some air', () => this.stroll(p)); add(16, 'water', 'fetching water', () => this.water(p)); add(14 + (this.snow.doorDepth(B[p.c.home]) > .2 ? 14 : 0), 'sweep', 'sweeping the step', () => this.sweep(p));
         add(9 + t.nosy * 8, 'board', 'reading the noticeboard', () => this.board(p)); if ((this.thin || 0) < .3) add(8 + t.light * 14, 'skate', 'skating', () => this.skate(p));
-        add(11 + t.shy * 6, 'bench', 'sitting by the pond', () => this.bench(p));
+        if (this.mild) this.outdoors(p, add); add(11 + t.shy * 6, 'bench', 'sitting by the pond', () => this.bench(p));
       }
       if (this.dark && this.weather.kind === 'stars') add(14 + t.curious * 16, 'stars', 'looking up', () => this.stargaze(p));
       const fx = this.objects.filter(q => q.st === 'placed' && ['slide', 'treat', 'game', 'table', 'bench', 'pet', 'warm', 'party', 'lookout'].includes(q.fx)); if (fx.length && h > 8 && h < 21) { const q = this.pick(fx); add(14 + t.light * 26, 'enjoy', 'at ' + q.plan, () => this.enjoy(p, q)); }
@@ -181,7 +181,7 @@ export const minds = {
     }
     if (id === 'philpott') { if (within(h, [8, 9])) add(40, 'pray', 'saying the morning office', () => w.pray(p)); if (within(h, [13, 15.5])) add(36, 'goosewalk', 'walking the goose', () => w.gooseWalk(p)); if (within(h, [9, 17])) add(22, 'parish', 'visiting parishioners', () => w.round(p, 'a word of comfort', 'book', 2)); if (within(h, [23.4, .4])) add(64, 'thirteen', 'climbing the bell stairs', () => w.midnightBell(p)); }
     if (id === 'nesta') { if (within(h, [7, 9.6])) add(56, 'post', 'delivering the post', () => w.post(p)); if (within(h, [10, 16])) add(26, 'sort', 'sorting the post', () => w.indoors(p, 'post', 'write', 30)); if (within(h, [1, 5]) || (within(h, [21, 23]) && this.chance(.4))) add(28, 'forge', 'writing, with her tongue out', () => w.forge(p)); }
-    if (id === 'peverell') { if (within(h, [9, 17])) add(30, 'mend', 'mending a clock', () => w.indoors(p, 'clocks', 'write', 35)); if (within(h, [11, 15])) add(32, 'measure', 'measuring the snow', () => w.measure(p)); if (within(h, [21, 1])) add(36, 'attic', 'in the attic', () => w.attic(p)); }
+    if (id === 'peverell') { if (within(h, [9, 17])) add(30, 'mend', 'mending a clock', () => w.indoors(p, 'clocks', 'write', 35)); if (!this.mild && within(h, [11, 15])) add(32, 'measure', 'measuring the snow', () => w.measure(p)); if (within(h, [21, 1])) add(36, 'attic', 'in the attic', () => w.attic(p)); }
     if (id === 'gordon' && this.mayor === 'gordon') { if (within(h, [9, 12])) add(30, 'office', 'in session, alone', () => w.indoors(p, 'hall', 'write', 40)); if (within(h, [10, 17])) add(30, 'speech', 'making a speech', () => w.speech(p)); }
     if (id === 'bet') { if (within(h, [11, 24])) add(h >= 17 ? 68 : 38, 'bar', 'behind the bar', () => w.indoors(p, 'pub', 'wipe', 40)); }
     if (id === 'halasz') { if (within(h, [9, 16])) add(26, 'surgery', 'in surgery', () => w.indoors(p, 'surgery', 'read', 35)); const s = this.all.find(q => q.ill > .15); if (s && s !== p && !p.cool['ill' + s.id + this.day]) add(72, 'housecall', 'on a house call', () => w.houseCall(p, s)); if (this.day % 2 && within(h, [15, 18.5]) && p.edgeDay !== this.day) add(58, 'edge', 'out for a walk', () => w.edge(p)); }
@@ -189,7 +189,7 @@ export const minds = {
     if (id === 'ragna') { if (within(h, [6, 15])) add(42, 'chop', 'cutting wood', () => w.chop(p)); if (within(h, [12, 18])) add(32, 'logs', 'delivering logs', () => w.round(p, 'an armful of logs', 'logs', 2)); if (within(h, [17, 19]) && p.emptyDay !== this.day) add(56, 'logs13', 'leaving wood at the empty house', () => w.logs13(p)); if (within(h, [18.6, 20.4]) && p.lampDay !== this.day && !this.couples.includes('len|ragna')) add(62, 'leave', 'leaving something at the lamp', () => w.leaveGift(p, 'len')); }
     if (p.c.kid) {
       if (within(h, [8, 19.8])) { const pal = this.people[id === 'wilf' ? 'tam' : 'wilf']; const free = !pal.asleep && !pal.chat && !pal.hidden;
-        if (free) add(38, 'play', 'up to something', () => w.play(p, pal)); add(26, 'snowball', 'choosing a target', () => w.snowball(p)); add(22, 'spy', 'spying', () => w.spy(p));
+        if (free) add(38, 'play', 'up to something', () => w.play(p, pal)); if (!this.mild) add(26, 'snowball', 'choosing a target', () => w.snowball(p)); add(22, 'spy', 'spying', () => w.spy(p));
         if (id === 'wilf') add(18, 'museum', 'dusting the museum', () => w.indoors(p, 'pub', 'write', 20)); }
       if (id === 'tam' && this.wantsToWrite()) add(66, 'stamp', 'treading something into the snow', () => w.stamp(p));
     }
@@ -237,7 +237,7 @@ export const minds = {
   * chop(p) { const l = TREES.filter(t => t.x < -3.5 && t.z > 3.2), t = this.pick(l); const a = this.rng() * 6; const x = t.x + Math.cos(a) * .6, z = t.z + Math.sin(a) * .6; yield* this.to(p, x, z); p.a = Math.atan2(t.x - p.x, t.z - p.z); p.carry = 'axe'; p.act.off = () => { p.carry = null; }; yield { wait: 30 + this.rng() * 20, anim: 'chop', label: 'cutting wood' }; },
   * logs13(p) { p.emptyDay = this.day; p.carry = 'logs'; p.act.off = () => { p.carry = null; }; const b = B.empty; yield* this.to(p, b.door.x, b.door.z); yield { wait: 6, anim: 'knock', label: 'leaving wood at the empty house' }; this.flags.logs = this.abs; p.carry = null; yield { wait: 6, anim: 'look' }; },
   * play(p, q) {
-    if (!(yield* this.near(p, q))) return; if (q.act && ['meeting', 'dig', 'stamp', 'sleep'].includes(q.act.name)) return; const what = this.pick(['snowman', 'snowman', 'chase', 'edge']);
+    if (!(yield* this.near(p, q))) return; if (q.act && ['meeting', 'dig', 'stamp', 'sleep'].includes(q.act.name)) return; const what = this.pick(this.mild ? ['chase', 'edge'] : ['snowman', 'snowman', 'chase', 'edge']);
     if (what === 'snowman') { // two of them, one snowman, possibly libellous
       const foe = this.rudeAbout(p); const k = this.pick(['green', 'board', 'tree', 'well', 'bench']); let x = 0, z = 0, ok = 0; for (let i = 0; i < 14 && !ok; i++) { x = SPOTS[k].x + (this.rng() - .5) * 3.4; z = SPOTS[k].z + (this.rng() - .5) * 2.6; ok = !isSolid(x, z) && dist(x, z, SPOTS.bench.x, SPOTS.bench.z) > .95 && !LAMPS.some(l => dist(l.x, l.z, x, z) < .5) && !this.snowmen.some(s => dist(s.x, s.z, x, z) < 1) && dist(x, z, POND.x, POND.z) > POND.r + .4 && !(Math.abs(x - GREEN.x) < 2.6 && Math.abs(z - GREEN.z) < 1.4); }
       if (!ok) return; const m = { x, z, g: 0, of: foe ? foe.id : null, t: this.abs, by: [p.id, q.id] }; this.start(q, 'play', 'helping', this.helpAt(q, x + .5, z + .2), 40); yield* this.to(p, x - .45, z + .2); this.snowmen.push(m); if (this.snowmen.length > 5) this.snowmen.shift();
@@ -268,7 +268,7 @@ export const minds = {
       if (p.goals.length < 3 && this.chance(.022)) {
         const ids = Object.keys(p.rel).filter(i => !this.people[i].hidden && i !== p.id); const low = ids.filter(i => p.rel[i].v < -22 && !(p.cool['peace' + i] > this.abs)), high = ids.filter(i => p.rel[i].v > 34), t = p.t;
         const r = this.rng();
-        if (low.length && r < .3 + t.temper * .2 && this.abs - (p.cool.row || -9999) > 1000 && (p.cool.row = this.abs)) { const w = this.pick(low); const k = p.c.kid || t.light > .4 ? 'snowball' : t.temper > .6 ? 'row' : t.honest < .45 ? 'prank' : 'row'; p.goals.push({ k, who: w, w: 46 + t.temper * 18, t: this.abs }); }
+        if (low.length && r < .3 + t.temper * .2 && this.abs - (p.cool.row || -9999) > 1000 && (p.cool.row = this.abs)) { const w = this.pick(low); const k = this.mild ? 'row' : p.c.kid || t.light > .4 ? 'snowball' : t.temper > .6 ? 'row' : t.honest < .45 ? 'prank' : 'row'; p.goals.push({ k, who: w, w: 46 + t.temper * 18, t: this.abs }); }
         else if (low.length && r < .62 && t.warm + t.honest > 1.15 && this.abs - (p.cool.sorry || -9999) > 900) { const w = this.pick(low), l = p.rel[w].why.filter(y => y.d < 0).pop(); if (!l || this.abs - l.t > 700) { p.cool.sorry = this.abs; p.goals.push({ k: 'apologise', who: w, w: 44 + t.warm * 20, t: this.abs }); } }
         else if (high.length && t.warm > .35 && this.abs - (p.cool.gift || -9999) > 1300 && (p.cool.gift = this.abs)) p.goals.push({ k: 'gift', who: this.pick(high), w: 34 + t.warm * 14, t: this.abs });
       }

@@ -143,6 +143,12 @@ for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
   if (dist(x, z, SPOTS.well.x, SPOTS.well.z - 0.55) < 0.42) solid[k] = 1;
   if (dist(x, z, SPOTS.icehole.x + 0.35, SPOTS.icehole.z) < 0.22) solid[k] = 1;
 }
+// In the warm months the pond is water, and there's only the jetty to stand on.
+export const JETTY = [[7.35, 3.0], [5.65, 4.28]]; const dry = solid.slice();
+export function setWater(on) {
+  solid.set(dry); if (!on) return; const [a, b] = JETTY, L = dist(...a, ...b), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
+  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const x = -R + (i + 0.5) * MC, z = -R + (j + 0.5) * MC; if (dist(x, z, POND.x, POND.z) > POND.r - 0.1) continue; const t = clamp((x - a[0]) * ux + (z - a[1]) * uz, 0, L); solid[j * M + i] = dist(x, z, a[0] + ux * t, a[1] + uz * t) < 0.3 ? 0 : 1; }
+}
 export const isSolid = (x, z) => {
   const i = Math.floor((x + R) / MC), j = Math.floor((z + R) / MC);
   return i < 0 || j < 0 || i >= M || j >= M || solid[j * M + i] === 1;
