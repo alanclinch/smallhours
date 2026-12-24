@@ -66,7 +66,7 @@ export class Hands {
   }
   // ---- showing how ----
   coach(t, sub, btns = [], pic = 'phone') {
-    if (this.sticky) return; this.box.classList.remove('small');
+    if (this.sticky) return; this.box.classList.remove('small', 'has');
     const c = this.box; c.textContent = ''; if (pic) { const p = el('div', 'pic'); if (pic === 'phone') p.innerHTML = PHONE; else { p.classList.add('finger', pic); p.append(el('i')); if (pic === 'pinch') p.append(el('i')); } c.append(p); } c.append(el('b', '', t)); if (sub) c.append(el('span', '', sub)); if (btns.length) { const r = el('div', 'row'); for (const [n, f] of btns) { const b = el('button', f ? '' : 'two', n); b.addEventListener('click', () => { this.hush(); if (f) f(); }); r.append(b); } c.append(r); } c.hidden = false; this.boxAt = performance.now();
   }
   aside() { if (!this.sticky && !this.app.intro.on && !this.box.hidden && performance.now() - this.boxAt > 2500) this.hush(); } // read, and got on with something else

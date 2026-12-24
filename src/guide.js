@@ -3,6 +3,7 @@ import { B, GREEN, POND, dist, inView } from './world.js';
 import { CAST } from './people.js';
 import { THINGS } from './things.js';
 import { HIDES } from './favours.js';
+import { medallion } from './paper.js';
 const $ = s => document.querySelector(s), cap = s => s[0].toUpperCase() + s.slice(1), up = i => !$(i).hidden;
 const HAND = '<i></i><svg viewBox="0 0 24 24"><path d="M9 11V3.700a1.700 1.700 0 0 1 3.400 0V9l5 1.100c1.300.3 2.100 1.300 2 2.600l-.4 4.300c-.2 2.700-2.200 4.500-4.900 4.500h-1.600c-1.700 0-3.100-.7-4.100-2.100L4.600 14.700c-.6-.9-.4-1.900.4-2.500.8-.5 1.700-.3 2.400.4z"/></svg>';
 export class Guide {
@@ -16,9 +17,9 @@ export class Guide {
     const a = this.app, s = this.s, I = a.intro, H = a.hands, b = document.body.classList, F = s.fav, C = s.riddle, calm = b.contains('calm'), T = calm ? 'Tap' : 'Click'; if (!a.started || a.ch.busy || up('#modal') || b.contains('toll') || $('#won').classList.contains('on') || $('#eyes').classList.contains('on')) return null;
     if (I.on) return null;
     if (s.question || a.tillH || b.contains('book') || a.ui.open === 'write') return null; if (a.ui.sel) { const q = a.ui.sel; if (this.sel !== q) { this.sel = q; this.selT = this.t; } if (this.t - this.selT < 14 || F && F.st === 'offer' && q.id === s.favDef.who) return null; } const G = !!s.flags.tools;
-    if (this.door() && !(F && F.st === 'on')) return { k: 'door', t: 'Go and see Miss Peverell.', sub: `${T} on the clock shop.`, at: { x: B.clocks.x, z: B.clocks.z, y: B.clocks.y + 1.2 }, wide: 1, btns: [['Go in', () => a.ch.enter()]] };
-    if (G && C && C.bell && !s.pieces && s.marks.length && !(F && F.st === 'on')) { const i = s.marks[0]; return { k: 'q' + i, t: `${cap(CAST[i].short)} knows something about the bell.`, sub: `${T} on ${CAST[i].them}, to hear what ${CAST[i].they}'s thinking.`, at: this.who(i), wide: 1 }; }
-    if (!F) return null; const f = s.favDef, w = CAST[f.who]; if (F.st === 'offer') return G ? { k: F.id + '?', t: `${cap(w.short)} needs your help.`, sub: `${T} on ${w.them}.`, at: this.who(f.who), wide: 1 } : null;
+    if (this.door() && !(F && F.st === 'on')) return { k: 'door', who: 'peverell', t: 'Go and see Miss Peverell.', sub: `${T} on the clock shop.`, at: { x: B.clocks.x, z: B.clocks.z, y: B.clocks.y + 1.2 }, wide: 1, btns: [['Go in', () => a.ch.enter()]] };
+    if (G && C && C.bell && !s.pieces && s.marks.length && !(F && F.st === 'on')) { const i = s.marks[0]; return { k: 'q' + i, who: i, t: `${cap(CAST[i].short)} knows something about the bell.`, sub: `${T} on ${CAST[i].them}, to hear what ${CAST[i].they}'s thinking.`, at: this.who(i), wide: 1 }; }
+    if (!F) return null; const f = s.favDef, w = CAST[f.who]; if (F.st === 'offer') return G ? { k: F.id + '?', who: f.who, t: `${cap(w.short)} needs your help.`, sub: `${T} on ${w.them}.`, at: this.who(f.who), wide: 1 } : null;
     return G && this[F.id] ? this[F.id](F.v, s, a, H, calm, T) : this.stuck(F, f, s);
   }
   open(item, t, sub, k) { // whatever has to be pressed to get to something behind the hand button
@@ -35,14 +36,14 @@ export class Guide {
     const i = a.drawer().items.findIndex(i => THINGS[i].tags.some(t => ['metal', 'shiny'].includes(t))); return { k: 'g3', t: `Drag ${i < 0 ? 'something shiny' : THINGS[a.drawer().items[i]].the} out onto the snow.`, at: i < 0 ? null : `.thing:nth-child(${i + 1})`, g: 'up' };
   }
   hymn(v, s, a, H, calm) {
-    const sky = { px: .5, py: calm ? .36 : .3 }; if (this.long('hymn') < 22) return { k: 'h1', t: 'What number is the hymn?', sub: 'Every child, twice over, and one for the goose. Knock that many times on the glass.' }; if (this.long('hymn') < 48) return { k: 'h2', t: 'There are two children: Tam and Wilf.', sub: 'Twice over makes four. Then one more, for the goose. Knock that many times.' };
+    const sky = { px: .5, py: calm ? .36 : .3 }; const more = t => [[t, () => { v.help = (v.help || 0) + 1; }]]; if (!v.help) return { k: 'h1', who: 'philpott', t: 'What number is the hymn?', sub: 'Every child, twice over, and one for the goose. Knock that many times on the glass.', btns: more('Give me a hint') }; if (v.help < 2) return { k: 'h2', who: 'philpott', t: 'There are two children: Tam and Wilf.', sub: 'So what\'s twice that, and one more for the goose?', btns: more('Just tell me') };
     return { k: 'h3', t: 'Knock five times.', sub: calm ? 'Quickly, one after another, on the glass.' : 'Quickly, one after another. Click on the glass, or press Tap.', at: sky };
   }
   specs(v, s, a) {
     const dark = s.hour >= 17.5 || s.hour < 6; if (!dark) return this.open('#dial', 'His spectacles only shine in the dark.', 'Drag the hands of the clock round to night.', 's'); if (document.body.classList.contains('hand')) return { k: 's3', t: 'That\'s dark enough.', sub: 'Tap on the globe to go back to it.' };
     if (this.long('specs-dark') < 25) return { k: 's4', t: 'Look for a twinkle in the snow, by a lamp.', sub: `They're near ${v.near}. Go in close, and tap on them.` }; return { k: 's5', t: 'There they are.', sub: 'Tap on them.', at: this.on(v.x, v.z), close: v };
   }
-  snowed(v, s, a, H, calm) { return v.shut ? null : { k: 'sn', t: 'Give it one really BIG shake.', sub: !calm ? 'Hold the Shake button down, then let go.' : H.needsAsk ? 'Rub the glass hard and fast, and keep going.' : 'Shake your phone hard. Or rub the glass hard and fast, and keep going.', at: calm ? { px: .5, py: .6 } : '#b-shake', g: calm ? 'shake' : 0, btns: H.needsAsk && calm ? [['Let me shake the phone', () => H.allow()]] : [] }; }
+  snowed(v, s, a, H, calm) { return v.shut ? null : !v.help ? { k: 'sn0', t: 'The snow won\'t let them out.', sub: 'What would get it off the roof?', btns: [['Give me a hint', () => { v.help = 1; }]] } : { k: 'sn', t: 'Give it one really BIG shake.', sub: !calm ? 'Hold the Shake button down, then let go.' : H.needsAsk ? 'Rub the glass hard and fast, and keep going.' : 'Shake your phone hard. Or rub the glass hard and fast, and keep going.', at: calm ? { px: .5, py: .6 } : '#b-shake', g: calm ? 'shake' : 0, btns: H.needsAsk && calm ? [['Let me shake the phone', () => H.allow()]] : [] }; }
   brass(v, s, a) {
     if (s.thin > .8) { const P = { x: POND.x, z: POND.z }; if (this.k !== 'br5' && dist(a.want.tx, a.want.tz, P.x, P.z) > 2) Object.assign(a.want, { tx: P.x, tz: P.z, ty: .1, dist: 10, pitch: .85 }); return { k: 'br5', t: 'You can see it now.' }; } if (s.weather.kind === 'thaw') return { k: 'br4', t: 'The ice is melting.', sub: 'Give it a minute.' };
     return a.ui.open === 'weather' ? { k: 'br3', t: 'Choose a thaw.', at: '[data-w=thaw]' } : this.open('#b-weather', 'The ice is in the way. Melt it.', 'Change the weather.', 'br');
@@ -59,6 +60,6 @@ export class Guide {
     if (k === 'tam' && this.age > 9 && !a.dragging) a.want.yaw += dt * .32; // it'll turn itself, if you don't
     const at = n && n.at && this.screen(n.at); if (!at) { this.el.hidden = true; return; } const g = n.g || 'tap'; if (this.el.className !== g) this.el.className = g; const x = Math.max(24, Math.min(a.W - 24, at[0])), y = Math.max(24, Math.min(a.H - 24, at[1])); this.el.hidden = false; this.el.style.transform = `translate(${x}px,${y}px)`; this.xy = [x, y];
   }
-  show(n) { const H = this.app.hands; H.sticky = 0; H.coach(n.t, n.sub, n.btns || [], null); H.sticky = 1; H.box.classList.toggle('small', !!n.small); const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Leave it for now'); x.addEventListener('click', () => { if (n.x) n.x(); else this.off = n.k; }); H.box.append(x); }
+  show(n) { const H = this.app.hands; H.sticky = 0; H.coach(n.t, n.sub, n.btns || [], null); H.sticky = 1; if (n.who) { H.box.prepend(medallion(this.app, n.who)); H.box.classList.add('has'); } H.box.classList.toggle('small', !!n.small); const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Leave it for now'); x.addEventListener('click', () => { if (n.x) n.x(); else this.off = n.k; }); H.box.append(x); }
   near(x, y) { return this.xy && !this.el.hidden && ['wilf', 'tam!'].includes(this.k) && Math.hypot(x - this.xy[0], y - this.xy[1]) < 85 ? this.k.slice(0, 4).replace('!', '') : null; }
 }
