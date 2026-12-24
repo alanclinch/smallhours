@@ -14,7 +14,7 @@ export const minds = {
     if (p.id === 'ragna' && this.couples.includes('len|ragna')) return within(this.hour, [22, 6]);
     if (p.id === 'len' && this.couples.includes('len|ragna')) return within(this.hour, [6.5, 13]);
     if (p.id === 'joss' && within(this.hour, [2.7, 5])) return false;
-    return within(this.hour, BED[p.id]);
+    return within(this.hour, BED[p.id === 'guest' && this.guest ? this.guest.w : p.id]);
   },
   think(p) {
     const h = this.hour, o = [], add = (w, name, label, gen) => { if (w > 0) o.push([w + this.rng() * 12 - (p.did[name] !== undefined ? Math.max(0, 22 - (this.abs - p.did[name]) * .12) : 0), name, label, gen]); };
@@ -39,6 +39,7 @@ export const minds = {
     if (bed && p.energy > .8) add(44, 'wander', "can't sleep", () => this.sleepless(p));
     if (p.food < .5) add(30 + (1 - p.food) * 55, 'eat', 'finding something to eat', () => this.eat(p));
     for (const g of p.goals) if (!g.live) { const r = this.goalGen(p, g); if (r) add(g.w, 'goal:' + g.k, r[0], () => { return this.runGoal(p, g, r[1]); }); }
+    if (p.id === 'guest') { const g = this.guestDo(p); if (g) add(94, 'guest', g[0], g[1]); }
     if (!bed || p.energy > .8) this.work(p, h, add);
     if (!bed) {
       const eve = h >= 17 && h < 23.4;
@@ -187,7 +188,7 @@ export const minds = {
     if (id === 'joss') { if (within(h, [7, 18])) add(40, 'fish', 'fishing', () => w.fish(p)); if (within(h, [2.8, 4.3])) add(88, 'nightbake', 'letting himself in round the back', () => w.nightBake(p)); }
     if (id === 'ragna') { if (within(h, [6, 15])) add(42, 'chop', 'cutting wood', () => w.chop(p)); if (within(h, [12, 18])) add(32, 'logs', 'delivering logs', () => w.round(p, 'an armful of logs', 'logs', 2)); if (within(h, [17, 19]) && p.emptyDay !== this.day) add(56, 'logs13', 'leaving wood at the empty house', () => w.logs13(p)); if (within(h, [18.6, 20.4]) && p.lampDay !== this.day && !this.couples.includes('len|ragna')) add(62, 'leave', 'leaving something at the lamp', () => w.leaveGift(p, 'len')); }
     if (p.c.kid) {
-      if (within(h, [8, 19.8])) { const pal = this.people[id === 'wilf' ? 'tam' : 'wilf']; const free = !pal.asleep && !pal.chat;
+      if (within(h, [8, 19.8])) { const pal = this.people[id === 'wilf' ? 'tam' : 'wilf']; const free = !pal.asleep && !pal.chat && !pal.hidden;
         if (free) add(38, 'play', 'up to something', () => w.play(p, pal)); add(26, 'snowball', 'choosing a target', () => w.snowball(p)); add(22, 'spy', 'spying', () => w.spy(p));
         if (id === 'wilf') add(18, 'museum', 'dusting the museum', () => w.indoors(p, 'pub', 'write', 20)); }
       if (id === 'tam' && this.wantsToWrite()) add(66, 'stamp', 'treading something into the snow', () => w.stamp(p));
@@ -278,6 +279,7 @@ export const minds = {
     const q = g.who && this.people[g.who]; if (q && (q.hidden || q.inwater)) return null; if (q && q.asleep && g.k !== 'prank') return null; const n = q && q.c.short;
     switch (g.k) {
       case 'tale': return this.taleGoal(p);
+      case 'trip': { const e = p.stories && p.stories.length ? this.awake.filter(q => q !== p && !q.chat && !q.tum).sort((a, b) => this.like(p.id, b.id) - this.like(p.id, a.id))[p.stories.length % 3] : null; return e ? ['telling everybody about it', () => this.trippers(p, e)] : null; }
       case 'confront': return ['off to have it out with ' + n, () => this.talkTo(p, q, 'confront', g.f)];
       case 'row': return this.abs - (this.rel(p.id, g.who).row || -9999) < 900 ? null : ['off to have words with ' + n, () => this.talkTo(p, q, 'row')];
       case 'apologise': return ['working up to an apology', () => this.talkTo(p, q, 'apologise')];
@@ -294,6 +296,7 @@ export const minds = {
     }
     return null;
   },
+  * trippers(p, q) { yield* this.talkTo(p, q, 'trip'); if (p.stories && p.stories.length) p.goals.push({ k: 'trip', w: 70, t: this.abs }); },
   * runGoal(p, g, gen) { g.live = 1; g.done = 1; const act = p.act; if (act) { const off = act.off; } yield* gen(); },
   * hatBack(p, q) { const other = this.all.find(r => r !== p && r.hat === p.id); if (!other) { p.hat = p.id; return; } if (!(yield* this.near(p, other))) return; if (other.chat || other.asleep) return; const h = p.hat; p.hat = p.id; other.hat = h === p.id ? other.id : h; this.say(p, this.pick(['I think you\'ll find that\'s mine.', 'Hat, please.', 'Swap?']), 3); if (!other.tum) this.say(other, this.pick(['I thought it felt clever.', 'I\'d got used to it.', 'Oh! Then whose is... oh.']), 4); if (other.hat === other.id) this.feel(p.id, other.id, 3, 'the hats'); else this.fact('hat', { a: other.id, b: other.hat }, p); yield { wait: 8 }; },
   * gift(p, q) { const g = this.pick(GIFTS[p.id]); p.carry = 'parcel'; p.act.off = () => { p.carry = null; }; if (!(yield* this.near(p, q))) return; yield { until: () => !q.chat && !q.tum, max: 25 }; if (q.chat || q.asleep || p.inside !== q.inside) return; p.carry = null; this.fact('gift', { a: p.id, b: q.id, gift: g }, p); const was = this.like(q.id, p.id); this.feel(q.id, p.id, 13, g); q.mood += .25; p.mood += .1; if (SPARKS.some(s => s.includes(p.id) && s.includes(q.id))) this.court(p.id, q.id, 8); this.log(`${cap(p.c.short)} has brought ${q.c.short} ${g}.`, was < 0 ? 2 : 1, [p.id, q.id]); const c = this.startChat(p, q, 'gift', g); if (c) yield { until: () => !p.chat, max: 200 }; },

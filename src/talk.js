@@ -59,7 +59,7 @@ export const talk = {
   // What a would most like to tell b.
   bestNews(a, b) {
     let best = null, bw = .28; for (const k in a.know) {
-      const q = a.know[k], f = q.f; if (q.told.includes(b.id) || f.a === b.id || (f.a === a.id && KINDS[f.k].good < 0)) continue; const age = (this.abs - f.t) / 1440; if (age > 3 && !f.k.startsWith('s_')) continue;
+      const q = a.know[k], f = q.f; if ((a.id === 'guest' || b.id === 'guest') && f.k === 'story') continue; if (q.told.includes(b.id) || f.a === b.id || (f.a === a.id && KINDS[f.k].good < 0)) continue; const age = (this.abs - f.t) / 1440; if (age > 3 && !f.k.startsWith('s_')) continue;
       let w = KINDS[f.k].sal * (1 - Math.min(.8, age * .3)); if (f.b === b.id) w += f.k === 's_letters' ? -1 : .25;
       if (f.k.startsWith('s_')) { if (this.day < 3) continue; if (f.a === a.id) w = this.like(a.id, b.id) > 72 ? w * .5 : 0; else w *= (a.t.nosy > .6 || a.t.honest < .5 || this.like(a.id, f.a) < -15) ? 1.1 : this.like(a.id, f.a) > 25 ? .1 : .4; if (this.like(a.id, b.id) < 5) w *= .4; if (age > 4) w *= .6; }
       if (KINDS[f.k].good < 0 && this.like(a.id, f.a) > 45) w *= .3; if (q.told.length > 4) w *= .5; w *= .55 + a.t.nosy * .6; w += (this.rng() - .5) * .2; if (w > bw) { bw = w; best = q; }
@@ -73,6 +73,9 @@ export const talk = {
     if (topic === 'court') return this.courtScene(a, b, 8);
     if (topic === 'plot') return this.plot(a, b);
     if (topic === 'tale') return this.taleLines(a, b);
+    if (topic === 'trip') return this.tripTalk(a, b);
+    if (topic === 'guestself') return this.guestLines(a, b);
+    if (topic === 'guestnews') return this.guestNews(a, b);
     if (topic === 'comfort') { A(this.pick(["Budge up.", "I'm not going to ask. I'm just going to sit here.", "You looked like you could do with somebody."])); Bq(V(b, 'sad')); A(V(a, a.t.warm > .6 ? 'small' : 'pleased')); Bq(this.pick(["...Thanks.", "That did help. I don't know how.", "You're not bad, you know."]), () => { b.mood += .4; this.feel(b.id, a.id, 15, 'coming to sit with ' + b.c.them); this.fact('helped', { a: a.id, b: b.id }, a); }); return L; }
     if (topic === 'apologise') {
       A(V(a, 'sorry')); const w = this.rel(b.id, a.id), key = [a.id, b.id].sort().join('|'), tries = this.flags['sorry' + key] || 0, ok = b.t.warm * .6 + this.rng() * .6 + (ba + 60) / 160 - b.t.proud * .25 + tries * .12 > .5 + (w.why.some(y => y.t === 0 && y.d < 0) ? .42 : 0); const why = (w.why.filter(y => y.d < 0).pop() || {}).txt || 'something neither could remember';
@@ -140,6 +143,7 @@ export const talk = {
   thought(p) {
     const V = k => this.voice(p, k); const why = (id, s) => { const r = this.rel(p.id, id).why.filter(y => s * y.d > 0).pop(); return r && r.txt; };
     if (p.inwater) return 'Cold. Cold cold cold cold cold.'; if (p.tum) return this.pick(['Not now.', 'Which way is up?', 'I left the stove on.']);
+    const rd = this.riddleSay(p); if (rd) return rd;
     if (p.asleep) return this.dream(p);
     const tm = !p.asleep && this.taleMind(p); if (tm) return tm;
     const sec = { nightbake: 's_bread', forge: 's_letters', attic: 's_globe', edge: 's_edge', thirteen: 's_bell', leave: 's_love', pray: 's_faith' }[p.act && p.act.name]; if (sec) { this.notice(sec); return V('secret'); }

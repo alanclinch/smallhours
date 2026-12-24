@@ -6,6 +6,7 @@ import { cap, WEEK } from './sim.js';
 
 export const press = {
   printGazette() {
+    if (this.people.nesta.gone) { this.log('There isn\'t a Gazette today. Nesta is away, and nobody else knows where she keeps the commas.', 2, []); return; }
     const n = this.people.nesta, items = [], since = this.lastIssue ?? -9999, me = 'nesta';
     const known = Object.values(n.know).filter(q => q.at >= since && !q.printed && KINDS[q.f.k].head.length && !(q.f.k === 'story' && !q.f.h) && !(q.f.k.startsWith('s_') && (q.f.a === me || q.f.t < 0)));
     const last = this.flags.lastKinds || []; const score = q => (q.f.k === 'story' ? 2 : 0) - (last.includes(q.f.k) && ['gift', 'snowball', 'hat', 'rudesnowman', 'dugout', 'fell', 'goose'].includes(q.f.k) ? .6 : 0) + KINDS[q.f.k].sal + Math.min(0, this.like(me, q.f.a)) * -.004 + (KINDS[q.f.k].good < 0 ? .1 : 0) + this.rng() * .12; known.sort((a, b) => score(b) - score(a)); const seen = {}; const out = [];

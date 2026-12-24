@@ -53,8 +53,9 @@ export const CAST = {
     look: { coat: '#e4e8ec', trim: '#b9c8d4', hat: 'hood', hatc: '#e4e8ec', scarf: '#7fb0c8', skin: '#e9c7b2', hair: '#6a4a3a', build: .92, h: 1.03 },
     t: { warm: .9, nosy: .3, embroider: 0, proud: .1, brave: 1, curious: .6, temper: .05, shy: .4, honest: .9, pious: .3, light: .5 } },
 };
+CAST.guest = { ...CAST.dorrie, hidden: 1 }; // whoever is staying, dressed by visits.js
 export const IDS = Object.keys(CAST);
-export const TWELVE = IDS.filter(i => i !== 'ida');
+export const TWELVE = IDS.filter(i => i !== 'ida' && i !== 'guest');
 
 // Opinions they start with: [from, to, warmth -100..100, why]. b = both ways.
 export const TIES = [

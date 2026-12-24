@@ -8,6 +8,8 @@ import { arcs } from './arcs.js';
 import { press } from './gazette.js';
 import { parcels } from './post.js';
 import { serial } from './serial.js';
+import { visits, dress } from './visits.js';
+import { riddle } from './case.js';
 
 export const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 export const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -68,7 +70,8 @@ export class Sim {
     u.push(i); if (u.length > Math.min(arr.length - 1, 5)) u.shift(); return arr[i];
   }
   get awake() { return this.all.filter(p => !p.asleep); }
-  get all() { return this._all && this._all.n === this.people.ida.hidden ? this._all.l : (this._all = { n: this.people.ida.hidden, l: Object.values(this.people).filter(p => !p.hidden) }).l; }
+  get all() { // everybody who is here
+    return this._all && this._all.n === this.people.ida.hidden ? this._all.l : (this._all = { n: this.people.ida.hidden, l: Object.values(this.people).filter(p => !p.hidden) }).l; }
   like(a, b) { const r = this.people[a].rel[b]; return r ? r.v : 0; }
   rel(a, b) { const p = this.people[a]; return p.rel[b] || (p.rel[b] = { v: 0, why: [], last: -999 }); }
   feel(a, b, d, why) { // a's opinion of b moves
@@ -139,7 +142,7 @@ export class Sim {
     for (const p of this.all) this.body(p);
     if (c % 2 === 0) this.meetings2();
     if (this.slideAt && this.abs > this.slideAt) { this.slideAt = 0; this.roofSlide(); }
-    if (c % 5 === 0) { this.arcTick(); this.taleTick(); this.goalTick(); }
+    if (c % 5 === 0) { this.arcTick(); this.taleTick(); this.goalTick(); this.visitTick(); this.riddleTick(); }
   }
   onHour(h) {
     const n = h === 0 ? 13 : h > 12 ? h - 12 : h; this.emit('bell', { n, h });
@@ -180,7 +183,7 @@ export class Sim {
   wake(p) { p.asleep = false; if (p.act && p.act.name === 'sleep') this.stop(p); }
 
   // Behaviours are generators which yield one instruction at a time.
-  start(p, name, label, gen, prio = 0) { this.stop(p); p.act = { name, label, gen, prio, cmd: null, t: 0, born: this.abs }; p.label = label; p.did[name] = this.abs; }
+  start(p, name, label, gen, prio = 0) { if (p.gone) return; this.stop(p); p.act = { name, label, gen, prio, cmd: null, t: 0, born: this.abs }; p.label = label; p.did[name] = this.abs; }
   stop(p) { const a = p.act; if (!a) return; p.act = null; p.path = null; p.speed = 0; p.anim = 'idle'; p.asleep = false; try { a.gen.return(); } catch (e) { /* already running */ } if (a.off) a.off(); }
   redo(p) { if (!p.chat && !p.tum) this.stop(p); }
   advance(p, dt) {
@@ -230,7 +233,7 @@ export class Sim {
     }
   }
   redo2(p) { if (p.act) this.stop(p); }
-  say(p, text, secs = 3, o = {}) { p.say = { text, until: this.abs + secs * 2.5, ...o }; this.emit('say', { p, text }); }
+  say(p, text, secs = 3, o = {}) { if (p.gone || (this.hush && !o.over)) return; p.say = { text, until: this.abs + secs * 2.5, ...o }; this.emit('say', { p, text }); }
 
   // ---- being shaken -----------------------------------------------------------
   shake(power, dx = 1, dz = 0) { // power 0..1
@@ -252,7 +255,7 @@ export class Sim {
     if (this.ghost) this.revealGhost();
     if (!this.fast) for (const o of this.objects) if (o.st === 'lying' && !o.fall) { o.x = clamp(o.x + dx * power * 2 * this.rng(), -8, 8); o.z = clamp(o.z + dz * power * 2 * this.rng(), -8, 8); }
     if (this.abs - (this.lastUpsetFact || -999) > 60) { this.lastUpsetFact = this.abs; this.flags.upsets = (this.flags.upsets || 0) + 1; this.log(big ? 'An Upset. Everything that was down is up.' : 'A small Upset. Several people are pretending nothing happened.', big ? 3 : 2, [], { x: 0, z: 0 }); }
-    this.digWatch = this.abs + 30; if (big) this.slideAt = this.abs + 28; this.emit('shake', { power });
+    this.digWatch = this.abs + 30; if (big) this.slideAt = this.abs + 28; if (this.flags.kite === 'tree') this.kiteDown(); this.emit('shake', { power });
   }
   roofSlide() { // what went up on the roofs comes down in front of the door, given company worth trapping
     const foes = b => { const w = this.all.filter(p => p.inside === b.id); return w.length < 2 || w.every(p => p.c.home === b.id || p.asleep) ? 0 : w.some(p => w.some(q => q !== p && this.like(p.id, q.id) < -28)) ? 3 : 1; };
@@ -294,7 +297,7 @@ export class Sim {
   // ---- saving ------------------------------------------------------------------
   save() {
     const q = f => { const u = new Uint8Array(N * N); for (let i = 0; i < u.length; i++) u[i] = clamp(Math.round(f[i] * 180), 0, 255); let s = ''; for (let i = 0; i < u.length; i += 4096) s += String.fromCharCode.apply(null, u.subarray(i, i + 4096)); return btoa(s); };
-    const people = {}; for (const p of Object.values(this.people)) people[p.id] = { x: p.x, z: p.z, inside: p.inside, slot: p.slot, energy: p.energy, food: p.food, warm: p.warm, company: p.company, mood: p.mood, ill: p.ill, rel: p.rel, know: p.know, goals: p.goals.filter(g => !g.live), hat: p.hat, hidden: p.hidden, asleep: p.asleep };
+    const people = {}; for (const p of Object.values(this.people)) people[p.id] = { x: p.x, z: p.z, inside: p.inside, slot: p.slot, energy: p.energy, food: p.food, warm: p.warm, company: p.company, mood: p.mood, ill: p.ill, rel: p.rel, know: p.know, goals: p.goals.filter(g => !g.live), hat: p.hat, hidden: p.hidden, gone: p.gone, stories: p.stories, asleep: p.asleep };
     return { v: 1, born: this.born, seed: this.rng.state(), abs: this.abs, off: this.off, d: q(this.snow.d), ink: q(this.snow.ink), g: [this.snow.dx, this.snow.dz], air: this.snow.air, roof: this.snow.roof, weather: this.weather, fid: this.fid, oid: this.oid, people,
       lamps: this.lamps, objects: this.objects, laws: this.laws, chron: this.chron.slice(-160), issues: this.issues.slice(-40), notes: this.notes, snowmen: this.snowmen, mayor: this.mayor, meetQ: this.meetQ, couples: this.couples, flags: this.flags, goose: { x: this.goose.x, z: this.goose.z, a: 0, st: 'idle', t: 5 }, cat: this.cat, you: this.you, drawer: this.drawer, thin: this.thin, asking: this.question ? this.question.id : null, saved: Date.now() };
   }
@@ -302,11 +305,11 @@ export class Sim {
     const u = (b, f) => { const t = atob(b); for (let i = 0; i < t.length; i++) f[i] = t.charCodeAt(i) / 180; };
     this.abs = s.abs; this.off = s.off; this.born = s.born; this.snow = new Snow(); this.snow.settleDrift(s.g[0], s.g[1]); u(s.d, this.snow.d); u(s.ink, this.snow.ink); this.snow.air = s.air; this.snow.roof = s.roof;
     for (const k of ['weather', 'fid', 'oid', 'lamps', 'objects', 'laws', 'chron', 'issues', 'notes', 'snowmen', 'mayor', 'meetQ', 'couples', 'flags', 'goose', 'cat', 'you', 'drawer', 'thin']) this[k] = s[k];
-    this.people = {}; for (const id of IDS) { this.people[id] = Object.assign(this.makePerson(id), s.people[id] || {}); if (!this.people[id].asleep) this.people[id].asleep = false; }
+    if (this.flags.guest) dress(this.flags.guest.w, this.flags.guest.from); this.people = {}; for (const id of IDS) { this.people[id] = Object.assign(this.makePerson(id), s.people[id] || {}); if (!this.people[id].asleep) this.people[id].asleep = false; }
     for (const o of this.objects) if (o.fall > 0) o.fall = .01; for (const o of this.objects) if (o.st === 'moving') o.st = 'lying';
     if (s.asking && this.flags.q) delete this.flags.q[s.asking];
     this.ghost = null; this.question = null; this.meeting = null; this.lastHour = Math.floor(this.hour); this.savedAt = s.saved;
   }
 }
 Object.assign(Sim.prototype, minds, talk, arcs, press, parcels);
-Object.defineProperties(Sim.prototype, Object.getOwnPropertyDescriptors(serial));
+for (const m of [serial, visits, riddle]) Object.defineProperties(Sim.prototype, Object.getOwnPropertyDescriptors(m));

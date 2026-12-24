@@ -26,6 +26,7 @@ export const serial = {
     if (this.flags.idaCalled && this.people.ida.hidden) return; let S = this.tale;
     if (!S) { if (this.abs > (this.flags.taleNext ?? 60)) { const id = this.nextTale(); if (id) this.startTale(id); else this.flags.taleNext = this.abs + 1440; } return; }
     const C = this.taleChap(S); if (!C) return this.taleEnd(); const h = this.hour;
+    if (this.trip && ([...TALE[S.id].cast, S.v.a, S.v.b, S.v.who].includes(this.trip.w) || (C.ask && this.trip.w === 'tam'))) return; // it keeps, until they're home
     if (S.st === 'wait') {
       if (this.abs - S.t < C.after || h < C.h[0] || h >= C.h[1] || this.meeting || (this.lastUpset && this.abs - this.lastUpset < 60)) return;
       S.t0 = this.abs; if (C.start) C.start(this); if (C.ask) { S.st = 'ask'; S.open = 0; S.m = { br: S.br, i: S.i }; this.taleSay(C); this.emit('tale', { id: S.id, title: TALE[S.id].title, st: 'ask' }); return; } S.st = 'play';
