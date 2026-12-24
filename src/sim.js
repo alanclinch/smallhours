@@ -150,7 +150,7 @@ export class Sim {
     this.favTick(); if (c % 5 === 0) { this.arcTick(); this.taleTick(); this.goalTick(); this.visitTick(); this.riddleTick(); this.penTick(); this.seaTick(); this.liveTick(); }
   }
   onHour(h) {
-    const n = h === 0 ? 13 : h > 12 ? h - 12 : h; this.emit('bell', { n, h });
+    const n = h === 0 ? this.flags.ch5 && this.flags.ch5.done ? 14 : 13 : h > 12 ? h - 12 : h; this.emit('bell', { n, h });
     if (h === 0) { const seen = this.awake; for (const p of seen) if (p.id === 'peverell') p.countedBell = true; }
     if (h === 6) this.printGazette();
     if (h === 12 && this.law('wave')) this.wave = this.abs + 14;
