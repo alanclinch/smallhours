@@ -21,7 +21,7 @@ function frame(cut, trim, c, fill = PAPER, ink = INK) { // a picture of a box, t
 }
 const EDGE = { tam: ['zig', 'sew', '#a8324a', 'eye'], peverell: ['cog', 'line', '#8d7ab0', 'clock'], len: ['flat', 'bulbs', '#3f4a63', 'lamp'], philpott: ['scallop', 'two', '#7a2f45', 'book'], dorrie: ['crimp', 'line', '#d99a4e', 'loaf'], gordon: ['flat', 'two', '#c79a2e', 'hat'], nesta: ['flat', 'air', '#2f6b5e', 'letter'], bet: ['flat', 'cross', '#3b5d3a', 'mug'], wilf: ['zig', 'cross', '#d08a2e', 'kite'], halasz: ['wave', 'cross', '#5f8aa0', 'bottle'], joss: ['wave', 'two', '#4d6b7a', 'fish'], ragna: ['rough', 'sew', '#7a5a3a', 'axe'], ida: ['scallop', 'sew', '#c79a2e', 'key'], goose: ['crimp', null, '#f08a2e', null] };
 const other = ['wave', 'sew', '#8a6a4a', null];
-export const edgeOf = id => `var(--e-${EDGE[id] ? id : 'other'})`, inkOf = id => CAST[id] ? CAST[id].look.coat : '#8a6a4a';
+export const edgeOf = id => `var(--e-${EDGE[id] ? id : 'other'})`, inkOf = id => id === 'ida' ? '#4f86a3' : CAST[id] ? CAST[id].look.coat : '#8a6a4a';
 export function cutPaper() { // once, at the start
   const r = document.documentElement.style; for (const i in EDGE) r.setProperty('--e-' + i, frame(EDGE[i][0], EDGE[i][1], EDGE[i][2])); r.setProperty('--e-other', frame(...other.slice(0, 3)));
   r.setProperty('--wood', frame('rough', 'line', '#8f5f38', '#6b4226', '#23130a')); r.setProperty('--page', frame('scallop', 'sew', '#c9a45a', '#f6ecd6')); r.setProperty('--note', frame('flat', 'sew', '#c9a45a', '#fff6d8')); r.setProperty('--medal', frame('crimp', 'line', '#a8324a', '#fff6d8'));

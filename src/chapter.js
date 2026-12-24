@@ -4,6 +4,8 @@ import { PUZZLES as FIRST, RING, SIGNS, svg } from './puzzles.js';
 import { PUZZLES2 } from './puzzles2.js';
 import { PUZZLES3 } from './puzzles3.js';
 import { PUZZLES4 } from './puzzles4.js';
+import { PUZZLES5 } from './puzzles5.js';
+import { FIVE } from './five.js';
 import { TWO } from './two.js';
 import { THREE } from './three.js';
 import { FOUR } from './four.js';
@@ -12,12 +14,12 @@ import { tell, beat, edgeOf, inkOf, medallion, wallpaper, snow, BELL } from './p
 import { B } from './world.js';
 const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const bold = (e, t) => { t.split('*').forEach((p, i) => e.append(i % 2 ? el('b', '', p) : p)); return e; };
-const PUZZLES = { ...FIRST, ...PUZZLES2, ...PUZZLES3, ...PUZZLES4 }, NAME = { tam: 'Tam', peverell: 'Miss Peverell', len: 'Len', philpott: 'Canon Philpott', wilf: 'Wilf', halasz: 'The Doctor', bet: 'Bet', nesta: 'Nesta', joss: 'Joss', dorrie: 'Dorrie', gordon: 'Gordon', ragna: 'Ragna', ida: 'Ida' };
+const PUZZLES = { ...FIRST, ...PUZZLES2, ...PUZZLES3, ...PUZZLES4, ...PUZZLES5 }, NAME = { tam: 'Tam', peverell: 'Miss Peverell', len: 'Len', philpott: 'Canon Philpott', wilf: 'Wilf', halasz: 'The Doctor', bet: 'Bet', nesta: 'Nesta', joss: 'Joss', dorrie: 'Dorrie', gordon: 'Gordon', ragna: 'Ragna', ida: 'Ida' };
 const IDLE = [['tam', 'There\'s a clock in here for every person who ever was late.'], ['peverell', 'Please don\'t encourage them. They tick louder.'], ['tam', 'They all say five to twelve. Every one.'], ['peverell', 'You may look at anything. You may not wind anything.'], ['tam', 'How does it all FIT?']];
 
-const SCRIPTS = { 2: TWO, 3: THREE, 4: FOUR };
+const SCRIPTS = { 2: TWO, 3: THREE, 4: FOUR, 5: FIVE };
 // where each chapter happens, and how you're asked in
-export const DOORS = { 1: { house: 'clocks', who: 'peverell', t: 'Go and see Miss Peverell', on: 'the clock shop', name: 'One' }, 2: { house: 'empty', who: 'wilf', t: 'Follow the footprints', on: 'the empty house', name: 'Two' }, 3: { house: 'post', who: 'nesta', t: 'Go to the post office', on: 'the post office', name: 'Three' }, 4: { house: 'hut', who: 'joss', t: 'Go and find Joss', on: 'the hut by the pond', name: 'Four' } };
+export const DOORS = { 1: { house: 'clocks', who: 'peverell', t: 'Go and see Miss Peverell', on: 'the clock shop', name: 'One' }, 2: { house: 'empty', who: 'wilf', t: 'Follow the footprints', on: 'the empty house', name: 'Two' }, 3: { house: 'post', who: 'nesta', t: 'Go to the post office', on: 'the post office', name: 'Three' }, 4: { house: 'hut', who: 'joss', t: 'Go and find Joss', on: 'the hut by the pond', name: 'Four' }, 5: { house: 'chapel', who: 'philpott', t: 'Everybody\'s wanted at the chapel', on: 'the chapel', name: 'Five' } };
 export class Chapter {
   constructor(app) { this.app = app; this.el = $('#ch'); this.waits = []; }
   key(n) { return n > 1 ? 'ch' + n : 'ch'; }

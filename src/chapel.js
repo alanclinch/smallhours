@@ -1,0 +1,61 @@
+// The chapel. It seats forty. It has never had to, but it's always kept room.
+import * as T from 'three';
+import { Kit, damp } from './gfx.js';
+import { Hall, bake, halo } from './hall.js';
+import { svg } from './puzzles.js';
+import { windowArt, PANES, CANDLES } from './puzzles5.js';
+const TAU = Math.PI * 2, STONE = ['#8d86a0', '#7f7994', '#989ab0'], WOOD = '#6b4229', SNOW = '#e4eef6';
+export const Z = { door: 13, front: -2, ring: -17, end: -33 }; // along the middle
+export const RINGS = ['ragna', 'wilf', 'tam', 'dorrie', 'peverell', 'gordon', 'joss', 'halasz', 'nesta', 'philpott', 'bet', 'len'];
+let seed = 41; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const picture = turn => new Promise(r => { // the window, as glass
+  const s = svg('svg', { xmlns: 'http://www.w3.org/2000/svg', 'xmlns:xlink': 'http://www.w3.org/1999/xlink', width: 480, height: 640, viewBox: '0 0 240 320' }); s.append(windowArt()); const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 480; c.height = 640; const x = c.getContext('2d'); turn.forEach((t, i) => { const u = i % 3 * 160, v = (i / 3 | 0) * 160; x.save(); x.beginPath(); x.rect(u, v, 160, 160); x.clip(); x.translate(u + 80, v + 80); x.rotate(t * Math.PI / 2); x.drawImage(im, -u - 80, -v - 80, 480, 640); x.restore(); x.strokeStyle = '#1a1712'; x.lineWidth = 5; x.strokeRect(u, v, 160, 160); }); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; r(t); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(s)); });
+
+export class Chapel extends Hall {
+  sky(S) { S.background = new T.Color('#0f1430'); S.fog = new T.Fog('#141a3a', 24, 84); }
+  cast() { return [...RINGS, 'ida'].map((i, n) => [i, (n % 5 - 2) * 1.2, i === 'ida' ? -60 : 0, 4 + n, 0]); }
+  build() {
+    seed = 41; this.tex = halo(); const k = this.k, L = this.lamps, col = new T.Color(), quad = (p, n, c, v = .12) => { col.set(c).multiplyScalar(1 - v / 2 + rnd() * v); for (const i of [0, 1, 2, 0, 2, 3]) { k.pos.push(...p[i]); k.nor.push(...n); k.col.push(col.r, col.g, col.b); } };
+    for (let i = -8; i < 8; i++) for (let j = -40; j < 18; j++) quad([[i, 0, j + 1], [i + 1, 0, j + 1], [i + 1, 0, j], [i, 0, j]], [0, 1, 0], i === -1 || i === 0 ? '#9a3344' : STONE[(i + j + 60) % 3], .1);
+    for (const s of [-1, 1]) { for (let j = -40; j < 18; j += 2) for (let y = 0; y < 10; y++) quad([[s * 8, y, j], [s * 8, y, j + 2], [s * 8, y + 1, j + 2], [s * 8, y + 1, j]], [-s, 0, 0], STONE[(y * 2 + j + 60) % 3], .14); k.box(SNOW, .7, .22, 58, s * 8, 10.1, -11); }
+    // the pillars are trees. Nobody has ever mentioned it
+    for (let z = 9; z > -38; z -= 6) for (const s of [-1, 1]) { const x = s * 5.8; k.cyl('#e2ddd2', .34, .52, 11, x, 5.5, z, 0, 0, 0, 10); for (let i = 0; i < 9; i++) k.box('#4a4450', .3 + rnd() * .3, .07, .1, x - s * .3, .8 + i * 1.1 + rnd() * .5, z + .28, 0, s * -.5, 0); k.box('#8d86a0', 1.4, .4, 1.4, x, .2, z);
+      for (const [a, l] of [[.55, 6.6], [1.02, 5.6], [-.45, 3.2]]) { const u = s * -Math.sin(a) * l / 2, v = Math.cos(a) * l / 2; k.cyl('#d2ccc4', .07, .2, l, x + u, 10.6 + v, z, 0, 0, s * a, 7); for (let j = 0; j < 4; j++) { const t = .5 + j * .15; k.ball(SNOW, .3 + rnd() * .34, x + u * 2 * t, 10.8 + v * 2 * t, z + (rnd() - .5) * .9, 1.7, .6, 1.2, 6); } } if ((z + 60) % 12 === 9) { k.cyl('#8f6a34', .03, .03, .6, x - s * .75, 3.6, z); L.push({ x: x - s * .75, y: 3.1, z, w: 1.5, c: [.62, .7, 1], dim: 1 }); this.g.ball('#b8c8ff', .13, x - s * .75, 3.15, z, 1, 1.3, 1, 8); } }
+    for (let z = 5; z > -11; z -= 2) for (const s of [-1, 1]) { k.box(WOOD, 3, .1, .55, s * 3.1, .42, z); k.box('#7d5236', 3, .7, .1, s * 3.1, .75, z + .3); for (const e of [-1.45, 1.45]) k.box('#54331f', .1, .95, .7, s * 3.1 + e, .47, z + .05); }
+    for (let r = 0; r < 2; r++) k.cyl('#a9a4b8', 5 - r * .5, 5 - r * .5, .12, 0, .06 + r * .12, Z.ring, 0, 0, 0, 48);
+    // the far end, and the hole for the window
+    for (let x = -8; x < 8; x++) for (let y = 0; y < 17; y++) { if (x >= -4 && x < 4 && y >= 3 && y < 13) continue; if (y > 10 && Math.abs(x + .5) > 8 - (y - 10) * 1.1) continue; quad([[x, y, Z.end], [x + 1, y, Z.end], [x + 1, y + 1, Z.end], [x, y + 1, Z.end]], [0, 0, 1], STONE[(x + y * 2 + 60) % 3], .14); } for (const [w, h, x, y] of [[8.6, .5, 0, 2.9], [8.6, .5, 0, 13.1], [.5, 10.6, -4, 8], [.5, 10.6, 4, 8]]) k.box('#b9b4c8', w, h, .6, x, y, Z.end + .1);
+    // and the door they all came in by
+    for (let x = -8; x < 8; x++) for (let y = 0; y < 11; y++) { if (Math.abs(x + .5) < 2 && y < 5) continue; quad([[x + 1, y, 16], [x, y, 16], [x, y + 1, 16], [x + 1, y + 1, 16]], [0, 0, -1], STONE[(x + y + 60) % 3], .14); } for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) quad([[i - 3.5, 0, 16 + j * 3], [i - 4.5, 0, 16 + j * 3], [i - 4.5, 0, 19 + j * 3], [i - 3.5, 0, 19 + j * 3]], [0, 1, 0], '#7f95c4', .1); for (const [x, z, c, r] of [[-3.4, 26, '#4a3a58', '#d5e2f4'], [.4, 30, '#3f4a68', '#c4d4ee'], [3.8, 27, '#543c50', '#d5e2f4']]) { k.box(c, 2.6, 2.4, 2, x, 1.2, z); k.prism(r, 3.2, 1.5, 2.6, x, 2.4, z); for (const u of [-.6, .6]) this.g.box('#ffd07a', .5, .55, .05, x + u, 1.35, z - 1.03); } for (let i = 0; i < 6; i++) k.cone('#2c4a5a', .8, 2.6, -5 + i * 2.1, 1.3, 32, 0, 0, 0, 7);
+    L.push({ x: 0, y: 4, z: Z.ring + 3, w: 1.6, c: [.7, .72, 1], dim: 1 }, { x: 0, y: 3.4, z: Z.front + 1, w: 1.7, c: [1, .84, .66], dim: 1 }, { x: 0, y: 3, z: 9, w: 1.4, c: [.75, .78, 1], dim: 1 }, { x: 0, y: 6, z: Z.end + 3, w: 2, c: [.7, .72, 1], dim: 1 });
+    const warm = { pos: k.pos, nor: k.nor, col: [...k.col] }; bake(k, L); bake(warm, [...L, { x: 0, y: 5.2, z: Z.ring, w: 5, c: [1, .74, .4] }, { x: 0, y: 5, z: Z.front - 3, w: 3.4, c: [1, .74, .4] }, { x: 0, y: 5, z: 6, w: 2.6, c: [1, .74, .4] }, { x: 0, y: 9, z: Z.end + 4, w: 2.6, c: [1, .78, .5] }]);
+    this.cold = k.col.slice(); this.hot = warm.col; const m = k.mesh({ mat: new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), cast: false, recv: false }); this.stone = m; this.scene.add(m, this.g.mesh({ mat: new T.MeshBasicMaterial({ vertexColors: true }), cast: false, recv: false })); this.k = this.g = null; this.glow = this.glowTo = 0; this.was = 0; this.paint(0);
+    const w = this.win = new T.Mesh(new T.PlaneGeometry(7.5, 10), new T.MeshBasicMaterial({ color: '#7f86b8', transparent: true, fog: false })); w.position.set(0, 8, Z.end + .15); w.visible = false; this.scene.add(w); this.winTo = .52; this.winAt = .52;
+    this.beam = new T.Mesh(new T.PlaneGeometry(7, 20), new T.MeshBasicMaterial({ map: this.tex, color: '#ffd9a0', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false })); this.beam.rotation.x = -Math.PI / 2; this.beam.position.set(0, .28, -20); this.scene.add(this.beam);
+    const n = 900, p = []; for (let i = 0; i < n; i++) { const a = rnd() * TAU, b = .1 + rnd() * 1.25, r = 120; p.push(Math.cos(a) * Math.cos(b) * r, Math.sin(b) * r, Math.sin(a) * Math.cos(b) * r - 10); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); this.scene.add(new T.Points(g, new T.PointsMaterial({ map: this.tex, color: '#ffffff', size: 2.2, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending })));
+  }
+  paint(v) { const a = this.stone.geometry.attributes.color, A = a.array, f = A instanceof Float32Array ? 1 : 255; for (let i = 0, n = Math.min(A.length, this.cold.length); i < n; i++) A[i] = Math.min(1, this.cold[i] + (this.hot[i] - this.cold[i]) * v) * f; a.needsUpdate = true; }
+  async glass(turn) { const h = this, t = await picture(turn); if (h.gone) return t.dispose(); if (h.win.material.map) h.win.material.map.dispose(); h.win.material.map = t; h.win.material.needsUpdate = true; h.win.visible = true; }
+  spark(size) { const s = new T.Sprite(new T.SpriteMaterial({ map: this.tex, blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); s.scale.setScalar(size); return s; }
+  movers() {
+    this.glass(PANES.turn);
+    this.crown = this.live(k => { for (const r of [1.1, 2.2]) k.tor('#c9973f', r, .06, 0, 0, 0, Math.PI / 2, 0, 0, TAU, 32); for (let i = 0; i < 4; i++) k.cyl('#8f6a34', .02, .02, 3.4, Math.cos(i * TAU / 4) * 1.1, 1.6, Math.sin(i * TAU / 4) * 1.1, Math.sin(i * TAU / 4) * -.33, 0, Math.cos(i * TAU / 4) * .33, 5); k.box('#c9973f', 4.4, .06, .06, 0, 0, 0); k.box('#c9973f', .06, .06, 4.4, 0, 0, 0); for (const [x, y] of CANDLES.at) k.cyl('#fff6dc', .07, .07, .34, x * 1.1, .18, y * 1.1, 0, 0, 0, 8); k.cyl('#8f6a34', .03, .03, 22, 0, 14, 0, 0, 0, 0, 5); }); this.crown.position.set(0, 5.6, -6.5); this.flames = CANDLES.at.map(([x, y]) => { const s = this.spark(1.5); s.position.set(x * 1.1, .46, y * 1.1); this.crown.add(s); return s; }); this.candles([1, 2, 4, 5, 7]);
+    this.bell = this.live(k => { k.lathe('#d3a047', [[.05, 0], [.8, -.08], [1, -.8], [1.15, -1.8], [1.6, -2.6], [1.7, -2.85], [1.45, -2.85]], 0, 0, 0, 30); k.ball('#6b4a2a', .32, 0, -2.85, 0); k.box('#54331f', 6, .4, .4, 0, .2, 0); }); this.bell.position.set(0, 12.6, Z.ring - 1.5); this.rope = this.live(k => { k.cyl('#d9c493', .035, .035, 9.4, 0, 0, 0, 0, 0, 0, 6); k.cyl('#a8324a', .07, .07, .7, 0, -4.4, 0, 0, 0, 0, 8); }); this.rope.position.set(0, 5.9, Z.ring - 1.5);
+    this.lights = Array.from({ length: 13 }, (_, i) => { const g = this.live(k => { k.cyl('#54331f', .035, .05, 1.1, 0, .55, 0, 0, 0, 0, 6); k.cyl('#54331f', .2, .24, .08, 0, .04, 0, 0, 0, 0, 10); k.box('#fff3b8', .2, .26, .2, 0, 1.24, 0); k.cone('#8f6a34', .22, .16, 0, 1.45, 0, 0, Math.PI / 4, 0, 4); k.box('#8f6a34', .25, .05, .25, 0, 1.09, 0); }), s = this.spark(2.6); s.position.y = 1.24; g.add(s); g.userData = { s, v: 0, to: 0 }; const [x, z] = this.place(i, 4.55); g.position.set(x, .12, z); return g; });
+  }
+  place(i, r = 3.7) { const b = Math.PI * (1.16 - i / 11 * 1.32), u = r > 4 ? 1.24 : 1; return i === 12 ? [0, Z.ring + (r > 4 ? -.75 : .7)] : [Math.cos(b) * 2.75 * u, Z.ring + .5 - Math.sin(b) * 2.75 * u]; } // round the back in a horseshoe, and one in the middle
+  candles(on) { this.flames.forEach((f, i) => { f.visible = on === 1 || !!on && on.includes(i); }); }
+  lit(n) { this.lights.forEach((g, i) => { g.userData.to = i < n ? 1 : 0; }); }
+  dust() { const n = 260, p = []; for (let i = 0; i < n; i++) p.push((rnd() - .5) * 14, rnd() * 14, 12 - rnd() * 44); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); this.motes = new T.Points(g, new T.PointsMaterial({ map: this.tex, color: '#eef4ff', size: .2, transparent: true, opacity: .8, depthWrite: false })); this.scene.add(this.motes); }
+  move(dt, t) {
+    this.glow = damp(this.glow, this.glowTo, 1.4, dt); if (Math.abs(this.glow - this.was) > .012) { this.was = this.glow; this.paint(this.glow); } this.hemi.intensity = 1.25 + this.glow * .75; this.key.intensity = .9 + this.glow * .8; this.hemi.color.set(this.glow > .4 ? '#ffe2b4' : '#c8d0ff');
+    this.winAt = damp(this.winAt, this.winTo, 1.1, dt); this.win.material.color.setScalar(this.winAt); this.beam.material.opacity = Math.max(0, this.winAt - .55) * .8;
+    this.ring = damp(this.ring || 0, 0, .7, dt); this.bell.rotation.x = Math.sin(t * 4) * this.ring; this.rope.position.y = 5.9 - Math.abs(Math.sin(t * 4)) * this.ring * 1.5; this.crown.rotation.y = Math.sin(t * .2) * .08; this.flames.forEach((f, i) => f.scale.setScalar(1.45 + Math.sin(t * 9 + i * 2) * .1));
+    this.lights.forEach((g, i) => { const u = g.userData; u.v = damp(u.v, u.to, 3, dt); u.s.material.opacity = u.v * (.92 + Math.sin(t * 7 + i) * .08); u.s.scale.setScalar(1.2 + u.v * 1.7); });
+    const m = this.motes.geometry.attributes.position; for (let i = 0; i < m.count; i++) { let y = m.getY(i) - dt * (.25 + i % 5 * .06); if (y < 0) y = 14; m.setXYZ(i, m.getX(i) + Math.sin(t * .6 + i) * dt * .12, y, m.getZ(i)); } m.needsUpdate = true;
+  }
+  toll(v = .25) { this.ring = v; }
+  free() { this.gone = 1; super.free(); }
+  front(k = 1.3, now, x = 0) { const t = this.app.tall; this.view([x, 2.1, Z.front + (t ? 5.2 : 5.4)], [x, t ? 1.05 : .4, Z.front - 4], k, now); }
+  circle(k = 1.1, now, n = 0) { const t = this.app.tall; this.view([0, t ? 4.9 : 3.4, Z.ring + (t ? 12.4 : 9.6) - n], [0, t ? 1.5 : .7, Z.ring - 2], k, now); }
+}
