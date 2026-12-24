@@ -28,8 +28,15 @@ THINGS YOU CAN DO
 
 ON A PHONE
 Drag to turn it, pinch to go in, slide two fingers to move about, and tap on
-people and houses. You can shake the phone itself. An iPhone asks permission for
-that the first time you press Shake.
+people and houses. There are no Shake and Tap buttons, because you do it by hand:
+  - To knock, rap on the glass with your finger. Two quick raps work anywhere,
+    and one is enough on the sky or if they've asked you something.
+  - To shake it, shake the phone, or rub the glass quickly from side to side.
+    The harder you go and the longer you keep it up, the bigger it is.
+  - Drag things out of your pockets and let go over the snow.
+An iPhone has to be asked before a page can feel it being shaken. Press "Let me
+shake the phone" when it comes up, or at the bottom of the Notebook. If you'd
+rather have the buttons, you can bring them back at the bottom of the Notebook.
 
 
 STORIES

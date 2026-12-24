@@ -15,6 +15,7 @@ export class Sound {
   bell(v = .3) { if (!this.ready) return; const t = this.t; for (const [m, a, l] of [[.5, .5, 5], [1, 1, 4], [1.19, .5, 3], [1.5, .35, 2.4], [2, .45, 2], [2.74, .2, 1.2], [4.1, .1, .7]]) this.tone(392 * m, t, l, v * a * .26, 'sine', .9); }
   strike(n, v) { let i = 0; const f = () => { this.bell(v); if (++i < n) setTimeout(f, n > 6 ? 640 : 800); }; f(); }
   tap() { if (!this.ready) return; const t = this.t; this.tone(1730, t, .5, .22, 'sine', .9); this.tone(2890, t, .3, .1, 'sine', .8); this.nz(t, .03, 3200, 1, .4); }
+  slosh(v) { if (!this.ready) return; const t = this.t; this.nz(t, .16, 420 + v * 500, .8, .12 + .2 * v, 'bandpass', .3); if (Math.random() < .6) this.tone(1100 + Math.random() * 1800, t, .25, .018, 'sine', .8, Math.random() * 2 - 1); }
   shake(p) { if (!this.ready) return; const t = this.t, b = this.nz(t, 1.6 + p, 500, .7, .5 * p, 'bandpass', .5); b.frequency.linearRampToValueAtTime(1800, t + .4); b.frequency.linearRampToValueAtTime(200, t + 2); for (let i = 0; i < 9 * p; i++) this.tone(900 + Math.random() * 2400, t + Math.random() * .9, .4, .03, 'sine', .8, Math.random() * 2 - 1); }
   step(v, pan) { if (!this.ready) return; const t = this.t; this.nz(t, .05, 1500 + Math.random() * 900, 1.2, v * .34); this.nz(t + .035, .06, 2600 + Math.random() * 900, 1.4, v * .2); }
   thud(v = .4) { if (!this.ready) return; const t = this.t, o = this.tone(120, t, .3, v, 'sine', .2); o.frequency.exponentialRampToValueAtTime(42, t + .25); this.nz(t, .2, 700, .6, v * .4, 'lowpass'); }
