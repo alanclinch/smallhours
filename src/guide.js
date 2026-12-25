@@ -27,7 +27,7 @@ export class Guide {
   open(item, t, sub, k) { // whatever has to be pressed to get to something behind the hand button
     const b = document.body.classList, calm = b.contains('calm'); return calm && !b.contains('hand') ? { k: k + 1, t, sub: 'Press the hand.', at: '#d-hand', wide: 1 } : { k: k + 2, t, sub, at: item };
   }
-  asks() { const n = this.door(), F = this.s.fav; return n && (!(F && F.st === 'on') || long(this.s, F) && this.off !== 'door' + n) ? n : 0; } // a favour goes first, but not for ever. Put the story off and the favour comes back
+  asks() { const n = this.door(), F = this.s.fav; return n && (!(F && F.st === 'on') || long(this.s, F) && this.shut !== 'door' + n) ? n : 0; } // a favour goes first, but not for ever. Put the story off and the favour comes back
   door() { return this.app.started && !this.app.intro.on && this.app.ch.due || 0; } // a chapter that's waiting to be played
   hide(v, s, a, H, calm, T) {
     if (!v.ready || !v.at) return null; const n = i => HIDES[v.at[i]].n; if (!v.got.includes('wilf')) return { k: 'wilf', t: `Wilf is behind ${n('wilf')}.`, sub: `${T} on him.`, at: this.who('wilf') };
@@ -58,12 +58,12 @@ export class Guide {
   }
   // ---- showing it ----
   tick(dt) {
-    this.t += dt; const a = this.app, H = a.hands, b = document.body.classList; let n = this.step(); if (n && this.off === n.k) n = null; const k = n && n.k;
+    this.t += dt; const a = this.app, H = a.hands, b = document.body.classList; let n = this.step(); if (n && (this.off === n.k || this.shut === n.k)) n = null; const k = n && n.k;
     if (k !== this.k) { const had = this.k; this.k = k; this.age = 0; if (n) { this.show(n); if (n.wide && !(had || '').startsWith(k.slice(0, 1) + '#')) a.home(); if (n.close) a.flyTo(n.close); } else if (had) { H.sticky = 0; H.hush(); this.el.hidden = true; } } else if (n && H.box.hidden) this.show(n); this.age += dt; b.toggle('led', !!n);
     if (k === 'tam' && this.age > 9 && !a.dragging) a.want.yaw += dt * .32; // it'll turn itself, if you don't
     const at = n && n.at && this.screen(n.at); if (!at) { this.el.hidden = true; return; } const g = n.g || 'tap'; if (this.el.className !== g) this.el.className = g; const x = Math.max(24, Math.min(a.W - 24, at[0])), y = Math.max(24, Math.min(a.H - 24, at[1])); this.el.hidden = false; this.el.style.transform = `translate(${x}px,${y}px)`; this.xy = [x, y];
   }
-  show(n) { const H = this.app.hands; H.sticky = 0; H.coach(n.t, n.sub, n.btns || [], null); H.sticky = 1; if (n.who) { H.box.prepend(medallion(this.app, n.who)); H.box.classList.add('has'); } H.box.classList.toggle('small', !!n.small); const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Leave it for now'); x.addEventListener('click', () => { if (n.x) n.x(); else this.off = n.k; }); H.box.append(x); }
+  show(n) { const H = this.app.hands; H.sticky = 0; H.coach(n.t, n.sub, n.btns || [], null); H.sticky = 1; if (n.who) { H.box.prepend(medallion(this.app, n.who)); H.box.classList.add('has'); } H.box.classList.toggle('small', !!n.small); const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Leave it for now'); x.addEventListener('click', () => { if (n.x) n.x(); else if (n.k.startsWith('door')) this.shut = n.k; else this.off = n.k; }); H.box.append(x); }
   atSpot(x, y) { return !!(this.xy && !this.el.hidden && DOORS[this.door()].spot && String(this.k).startsWith('door') && Math.hypot(x - this.xy[0], y - this.xy[1]) < 60); }
   near(x, y) { return this.xy && !this.el.hidden && ['wilf', 'tam!'].includes(this.k) && Math.hypot(x - this.xy[0], y - this.xy[1]) < 85 ? this.k.slice(0, 4).replace('!', '') : null; }
 }
