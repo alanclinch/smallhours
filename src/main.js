@@ -110,6 +110,7 @@ class App {
   pan(dx, dy) { const k = this.dist * .0011 * this.fk, s = Math.sin(this.yaw), c = Math.cos(this.yaw), w = this.want; w.tx -= (dx * c + dy * s) * k; w.tz -= (-dx * s + dy * c) * k; const r = Math.hypot(w.tx, w.tz); if (r > 10) { w.tx *= 10 / r; w.tz *= 10 / r; } this.follow = null; }
   click(x, y, mode) {
     const n = performance.now(), q = this.last1, near = q && n - q.n < 340 && Math.hypot(x - q.x, y - q.y) < 80; this.last1 = null; if (this.intro.on) return this.tap(this.glass(x, y), x, y); if (this.armed) { const g = this.ground(x, y); if (g) this.dropAt(g.x, g.z); return; }
+    if (this.guide.door() && this.guide.atSpot(x, y)) return this.ch.enter(this.guide.door());
     { const i = this.guide.near(x, y); if (i) return this.select('person', i); }
     if (this.taps) return this.tap(this.glass(x, y), x, y); if (near) { if (q.sel !== this.ui.sel) this.select(null); Object.assign(this.want, q.w); return this.tap(this.glass(x, y), x, y, 2); } // two quick ones are a knock, wherever they land
     this.last1 = { n, x, y, w: { ...this.want }, sel: this.ui.sel }; const h = this.hit(x, y); if (this.sim.question && this.sim.question.kind !== 'note' && !h && mode !== 'grab') { this.last1 = null; return this.tap(this.glass(x, y), x, y); } if (h) { if (h.kind === 'goose') this.snd.honk(); this.select(h.kind, h.id); return; } if (mode === 'grab') return; const g = this.ground(x, y);

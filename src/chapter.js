@@ -6,6 +6,7 @@ import { PUZZLES3 } from './puzzles3.js';
 import { PUZZLES4 } from './puzzles4.js';
 import { PUZZLES5 } from './puzzles5.js';
 import { FIVE } from './five.js';
+import { YULE, PUZZLESX, yuleYear } from './yule.js';
 import { TWO } from './two.js';
 import { THREE } from './three.js';
 import { FOUR } from './four.js';
@@ -14,12 +15,14 @@ import { tell, beat, edgeOf, inkOf, medallion, wallpaper, snow, BELL } from './p
 import { B } from './world.js';
 const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const bold = (e, t) => { t.split('*').forEach((p, i) => e.append(i % 2 ? el('b', '', p) : p)); return e; };
-const PUZZLES = { ...FIRST, ...PUZZLES2, ...PUZZLES3, ...PUZZLES4, ...PUZZLES5 }, NAME = { tam: 'Tam', peverell: 'Miss Peverell', len: 'Len', philpott: 'Canon Philpott', wilf: 'Wilf', halasz: 'The Doctor', bet: 'Bet', nesta: 'Nesta', joss: 'Joss', dorrie: 'Dorrie', gordon: 'Gordon', ragna: 'Ragna', ida: 'Ida' };
+const PUZZLES = { ...FIRST, ...PUZZLES2, ...PUZZLES3, ...PUZZLES4, ...PUZZLES5, ...PUZZLESX }, NAME = { tam: 'Tam', peverell: 'Miss Peverell', len: 'Len', philpott: 'Canon Philpott', wilf: 'Wilf', halasz: 'The Doctor', bet: 'Bet', nesta: 'Nesta', joss: 'Joss', dorrie: 'Dorrie', gordon: 'Gordon', ragna: 'Ragna', ida: 'Ida' };
 const IDLE = [['tam', 'There\'s a clock in here for every person who ever was late.'], ['peverell', 'Please don\'t encourage them. They tick louder.'], ['tam', 'They all say five to twelve. Every one.'], ['peverell', 'You may look at anything. You may not wind anything.'], ['tam', 'How does it all FIT?']];
 
-const SCRIPTS = { 2: TWO, 3: THREE, 4: FOUR, 5: FIVE };
+const SCRIPTS = { 2: TWO, 3: THREE, 4: FOUR, 5: FIVE, 25: YULE };
 // where each chapter happens, and how you're asked in
-export const DOORS = { 1: { house: 'clocks', who: 'peverell', t: 'Go and see Miss Peverell', on: 'the clock shop', name: 'One' }, 2: { house: 'empty', who: 'wilf', t: 'Follow the footprints', on: 'the empty house', name: 'Two' }, 3: { house: 'post', who: 'nesta', t: 'Go to the post office', on: 'the post office', name: 'Three' }, 4: { house: 'hut', who: 'joss', t: 'Go and find Joss', on: 'the hut by the pond', name: 'Four' }, 5: { house: 'chapel', who: 'philpott', t: 'Everybody\'s wanted at the chapel', on: 'the chapel', name: 'Five' } };
+export const DOORS = { 1: { house: 'clocks', who: 'peverell', t: 'Go and see Miss Peverell', on: 'the clock shop', name: 'One' }, 2: { house: 'empty', who: 'wilf', t: 'Follow the footprints', on: 'the empty house', name: 'Two' }, 3: { house: 'post', who: 'nesta', t: 'Go to the post office', on: 'the post office', name: 'Three' }, 4: { house: 'hut', who: 'joss', t: 'Go and find Joss', on: 'the hut by the pond', name: 'Four' }, 5: { house: 'chapel', who: 'philpott', t: 'Everybody\'s wanted at the chapel', on: 'the chapel', name: 'Five' }, 25: { house: 'tree', spot: { x: .9, z: -1.3, y: .4 }, who: 'tam', t: 'It\'s Christmas! Come and see', on: 'the big tree', into: 'the green', name: 'Christmas' } };
+const QUIET = /[?&]plain/.test(location.search) && !/[?&]yule/.test(location.search);
+const front = n => { const D = DOORS[n]; return D.spot ? { door: D.spot, y: D.spot.y, rot: 0 } : B[D.house]; };
 export class Chapter {
   constructor(app) { this.app = app; this.el = $('#ch'); this.waits = []; }
   key(n) { return n > 1 ? 'ch' + n : 'ch'; }
@@ -27,10 +30,11 @@ export class Chapter {
   isDone(n) { const c = this.app.sim.flags[this.key(n)]; return !!(c && c.done); }
   at(house) { return +Object.keys(DOORS).find(n => DOORS[n].house === house) || 0; } // the chapter that's behind this door
   get coming() { return +Object.keys(DOORS).find(n => !this.isDone(n) && (n < 2 || this.isDone(n - 1))) || 0; } // the one to play now, or 0
-  get due() { const n = this.coming, F = this.app.sim.flags, f = F.fav, c = F[this.key(n)]; return n < 2 || c || F.chAt == null || this.app.sim.abs - F.chAt > 240 || (f ? f.done.length : 0) > (F.chFav || 0) ? n : 0; } // give them a while to potter about in between
+  get yule() { const y = QUIET ? 0 : yuleYear(), s = this.app.sim, c = s.flags.ch25; return y && (this.isDone(1) || s.day > 1) && !(c && c.y === y) ? 25 : 0; } // Christmas doesn't wait for chapters
+  get due() { if (this.yule) return 25; const n = this.coming, F = this.app.sim.flags, f = F.fav, c = F[this.key(n)]; return n < 2 || c || F.chAt == null || this.app.sim.abs - F.chAt > 240 || (f ? f.done.length : 0) > (F.chFav || 0) ? n : 0; } // give them a while to potter about in between
   // ---- in and out ----
   async enter(n = this.coming || 1) {
-    if (this.on || this.busy) return; this.busy = 1; this.n = n; this.spoke = null; const a = this.app, d = B[DOORS[n].house]; a.select(null); a.ui.tray(null); a.ui.close(); a.hands.sticky = 0; a.hands.hush(); a.setSpeed(1); a.tillH = 0; Object.assign(a.want, { tx: d.door.x, tz: d.door.z, ty: d.y + .55, dist: 5.5, pitch: .2, yaw: a.near(d.rot) }); a.snd.door(.4); await this.iris(1, 1.1);
+    if (this.on || this.busy) return; this.busy = 1; this.n = n; this.spoke = null; const a = this.app, d = front(n); a.select(null); a.ui.tray(null); a.ui.close(); a.hands.sticky = 0; a.hands.hush(); a.setSpeed(1); a.tillH = 0; Object.assign(a.want, { tx: d.door.x, tz: d.door.z, ty: d.y + .55, dist: 5.5, pitch: .2, yaw: a.near(d.rot) }); a.snd.door(.4); await this.iris(1, 1.1);
     if (this.st.done) a.sim.flags[this.key(n)] = { at: 0, done: 1 }; document.body.classList.add('inroom'); this.el.hidden = false; this.el.textContent = ''; const x = el('button', 'leave', '×'); x.setAttribute('aria-label', 'Back to the village'); x.addEventListener('click', () => this.leave()); this.el.append(x); this.goalB = null; if (n > 1) this.hall = SCRIPTS[n].room(a); else { this.hall = new Hall(a); this.hall.signs(RING, SIGNS, svg); } this.on = 1; this.busy = 0; this.run = (this.run || 0) + 1; this.tk = 0; const p = n > 1 ? SCRIPTS[n].play(this) : this.play(this.run); this.hall.frame(.001); this.iris(0, 1.1); p.catch(e => { if (e !== 'gone') { console.error(e); this.leave(); } });
   }
   async leave(end) {
@@ -60,7 +64,7 @@ export class Chapter {
   }
   hush() { if (this.quip) this.quip.remove(); this.quip = null; }
   puzzle(id) {
-    const n = this.run, P0 = id, P = PUZZLES[id], w = this.sheet = el('div', 'puz'), top = el('div', 'ptop'), pic = el('div', 'ppic'), foot = el('div', 'pfoot'), word = el('p', 'pword'), S = this.app.snd; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', P.title); const hd = el('div', 'phead'), tt = el('div'); tt.append(el('small', '', 'Puzzle ' + P.no.toLowerCase()), el('h2', '', P.title)); hd.append(medallion(this.app, P.who), tt); top.append(hd, bold(el('p', 'ask'), P.ask)); w.style.setProperty('--edge', edgeOf(P.who)); w.style.setProperty('--wall', wallpaper(P.who)); word.setAttribute('role', 'status'); w.append(top, pic, word, foot); w.style.setProperty('--min', P.tall + 'px'); document.body.classList.add('puzzling'); let shown = 0, won = 0, wrote = 0; const born = performance.now(); w.addEventListener('click', e => { if (performance.now() - born < 450) { e.stopPropagation(); e.preventDefault(); } }, true); // the tap that opened it
+    const n = this.run, P0 = id, P = PUZZLES[id], w = this.sheet = el('div', 'puz'), top = el('div', 'ptop'), pic = el('div', 'ppic'), foot = el('div', 'pfoot'), word = el('p', 'pword'), S = this.app.snd; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', P.title); const hd = el('div', 'phead'), tt = el('div'); tt.append(el('small', '', P.no.startsWith('For') ? P.no : 'Puzzle ' + P.no.toLowerCase()), el('h2', '', P.title)); hd.append(medallion(this.app, P.who), tt); top.append(hd, bold(el('p', 'ask'), P.ask)); w.style.setProperty('--edge', edgeOf(P.who)); w.style.setProperty('--wall', wallpaper(P.who)); word.setAttribute('role', 'status'); w.append(top, pic, word, foot); w.style.setProperty('--min', P.tall + 'px'); document.body.classList.add('puzzling'); let shown = 0, won = 0, wrote = 0; const born = performance.now(); w.addEventListener('click', e => { if (performance.now() - born < 450) { e.stopPropagation(); e.preventDefault(); } }, true); // the tap that opened it
     w.addEventListener('pointerdown', () => { if (word.classList.contains('bad') && performance.now() - wrote > 350) word.classList.add('read'); }, true); // the slip lies over the instructions, and goes at the next touch
      const hints = this.st.h || (this.st.h = {}); S.paper();
     return new Promise((r, j) => { const hint = el('button', '', 'Hint'), end = () => { w.remove(); this.sheet = null; this.api = null; document.body.classList.remove('puzzling'); if (n === this.run) r(); else j('gone'); };

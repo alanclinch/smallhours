@@ -7,6 +7,7 @@ import { DOORS } from './chapter.js';
 import { medallion } from './paper.js';
 const $ = s => document.querySelector(s), cap = s => s[0].toUpperCase() + s.slice(1), up = i => !$(i).hidden;
 const HAND = '<i></i><svg viewBox="0 0 24 24"><path d="M9 11V3.700a1.700 1.700 0 0 1 3.400 0V9l5 1.100c1.300.3 2.100 1.300 2 2.600l-.4 4.300c-.2 2.700-2.200 4.500-4.900 4.500h-1.600c-1.700 0-3.100-.7-4.100-2.100L4.600 14.700c-.6-.9-.4-1.900.4-2.500.8-.5 1.700-.3 2.400.4z"/></svg>';
+const long = (s, F) => s.abs - (F.at || 0) > 300; // two minutes at it
 export class Guide {
   constructor(app) { this.app = app; this.s = app.sim; this.el = $('#point'); this.el.innerHTML = HAND; this.k = null; this.t = 0; this.age = 0; this.still = 0; this.quiet = 0; this.v = app.cam.position.clone(); }
   // ---- where things are ----
@@ -18,7 +19,7 @@ export class Guide {
     const a = this.app, s = this.s, I = a.intro, H = a.hands, b = document.body.classList, F = s.fav, C = s.riddle, calm = b.contains('calm'), T = calm ? 'Tap' : 'Click'; if (!a.started || a.ch.busy || up('#modal') || b.contains('toll') || $('#won').classList.contains('on') || $('#eyes').classList.contains('on')) return null;
     if (I.on) return null;
     if (s.question || a.tillH || b.contains('book') || a.ui.open === 'write') return null; if (a.ui.sel) { const q = a.ui.sel; if (this.sel !== q) { this.sel = q; this.selT = this.t; } if (this.t - this.selT < 14 || F && F.st === 'offer' && q.id === s.favDef.who) return null; } const G = !!s.flags.tools;
-    if (this.door() && !(F && F.st === 'on')) { const n = this.door(), D = DOORS[n], h = B[D.house]; return { k: 'door' + n, who: D.who, t: D.t + '.', sub: `${T} on ${D.on}.`, at: { x: h.x, z: h.z, y: h.y + 1.2 }, wide: 1, btns: [['Go in', () => a.ch.enter(n)]] }; }
+    if (this.asks()) { const n = this.door(), D = DOORS[n], h = D.spot || B[D.house]; return { k: 'door' + n, who: D.who, t: D.t + '.', sub: `${T} on ${D.on}.`, at: { x: h.x, z: h.z, y: h.y + 1.2 }, wide: 1, btns: [[D.into ? 'Join them' : 'Go in', () => a.ch.enter(n)]] }; }
     if (G && C && C.bell && !s.pieces && s.marks.length && !(F && F.st === 'on')) { const i = s.marks[0]; return { k: 'q' + i, who: i, t: `${cap(CAST[i].short)} knows something about the bell.`, sub: `${T} on ${CAST[i].them}, to hear what ${CAST[i].they}'s thinking.`, at: this.who(i), wide: 1 }; }
     if (!F) return null; const f = s.favDef, w = CAST[f.who]; if (F.st === 'offer') return G ? { k: F.id + '?', who: f.who, t: `${cap(w.short)} needs your help.`, sub: `${T} on ${w.them}.`, at: this.who(f.who), wide: 1 } : null;
     return G && this[F.id] ? this[F.id](F.v, s, a, H, calm, T) : this.stuck(F, f, s);
@@ -26,6 +27,7 @@ export class Guide {
   open(item, t, sub, k) { // whatever has to be pressed to get to something behind the hand button
     const b = document.body.classList, calm = b.contains('calm'); return calm && !b.contains('hand') ? { k: k + 1, t, sub: 'Press the hand.', at: '#d-hand', wide: 1 } : { k: k + 2, t, sub, at: item };
   }
+  asks() { const n = this.door(), F = this.s.fav; return n && (!(F && F.st === 'on') || long(this.s, F) && this.off !== 'door' + n) ? n : 0; } // a favour goes first, but not for ever. Put the story off and the favour comes back
   door() { return this.app.started && !this.app.intro.on && this.app.ch.due || 0; } // a chapter that's waiting to be played
   hide(v, s, a, H, calm, T) {
     if (!v.ready || !v.at) return null; const n = i => HIDES[v.at[i]].n; if (!v.got.includes('wilf')) return { k: 'wilf', t: `Wilf is behind ${n('wilf')}.`, sub: `${T} on him.`, at: this.who('wilf') };
@@ -62,5 +64,6 @@ export class Guide {
     const at = n && n.at && this.screen(n.at); if (!at) { this.el.hidden = true; return; } const g = n.g || 'tap'; if (this.el.className !== g) this.el.className = g; const x = Math.max(24, Math.min(a.W - 24, at[0])), y = Math.max(24, Math.min(a.H - 24, at[1])); this.el.hidden = false; this.el.style.transform = `translate(${x}px,${y}px)`; this.xy = [x, y];
   }
   show(n) { const H = this.app.hands; H.sticky = 0; H.coach(n.t, n.sub, n.btns || [], null); H.sticky = 1; if (n.who) { H.box.prepend(medallion(this.app, n.who)); H.box.classList.add('has'); } H.box.classList.toggle('small', !!n.small); const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Leave it for now'); x.addEventListener('click', () => { if (n.x) n.x(); else this.off = n.k; }); H.box.append(x); }
+  atSpot(x, y) { return !!(this.xy && !this.el.hidden && DOORS[this.door()].spot && String(this.k).startsWith('door') && Math.hypot(x - this.xy[0], y - this.xy[1]) < 60); }
   near(x, y) { return this.xy && !this.el.hidden && ['wilf', 'tam!'].includes(this.k) && Math.hypot(x - this.xy[0], y - this.xy[1]) < 85 ? this.k.slice(0, 4).replace('!', '') : null; }
 }
